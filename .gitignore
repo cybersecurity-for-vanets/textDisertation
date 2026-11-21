@@ -1,0 +1,69 @@
+# ==============================================================================
+# LaTeX / TeX Temporary and Auxiliary Files
+# ==============================================================================
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.brf
+*.dvi
+*.fdb_latexmk
+*.fls
+*.fmt
+*.fot
+*.glg
+*.glo
+*.gls
+*.idx
+*.ilg
+*.ind
+*.ist
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.pdfsync
+*.ptc
+*.run.xml
+*.snm
+*.synctex
+*.synctex(busy)
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+
+# Subdirectory auxiliary files
+chapter/*.aux
+chapter/*.log
+
+# Build output directories (when using latexmk -outdir=build)
+build/
+output/
+_minted-*/
+
+# ==============================================================================
+# Generated Output Documents
+# ==============================================================================
+*.pdf
+
+# ==============================================================================
+# OS Generated Files
+# ==============================================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ==============================================================================
+# Editors & IDEs
+# ==============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
