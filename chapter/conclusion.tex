@@ -1,0 +1,121 @@
+\chapter{Conclusões Parciais e Próximos Passos}
+\label{chap:conclusao}
+
+Este capítulo sintetiza as conclusões parciais obtidas até o presente estágio
+da pesquisa, delineia as extensões experimentais planejadas para o período
+subsequente e apresenta o cronograma de execução até a conclusão do mestrado no
+Programa de Pós-Graduação em Engenharia Elétrica (PPGEE) da Escola Politécnica
+da USP.
+
+\section{Síntese dos Resultados Alcançados}
+\label{sec:sintese-resultados}
+
+Os resultados consolidados nos Capítulos~\ref{chap:metodologia} e
+\ref{chap:resultados} demonstram o atendimento integral dos quatro objetivos
+específicos estabelecidos para esta etapa de qualificação:
+
+\begin{enumerate}
+    \item \textbf{Calibração realista de mobilidade:} desenvolveu-se um
+    \textit{pipeline} automatizado integrando dados empíricos da CET-SP (MSVP
+    2019), busca logarítmica por bisseção e otimização bayesiana via Optuna/TPE,
+    atingindo convergência validada na Via Expressa ($\mathrm{RRMSE} = 22{,}6\%$)
+    e viabilizando a varredura sistemática dos seis Níveis de Serviço do HCM
+    (LOS A--F) em três topologias urbanas reais de São Paulo.
+
+    \item \textbf{Aferição empírica em hardware embarcado:} as medições em placa
+    ARM Cortex-A53 comprovaram que a adição do modo FF1 sobre a assinatura
+    ECDSA P-256 eleva o tempo computacional por mensagem CAM de $855\,\mu\text{s}$
+    (\textit{baseline}) para $1057\,\mu\text{s}$ com FF1-AES ($+23{,}7\%$),
+    $1029\,\mu\text{s}$ com FF1-LEA ($+20{,}3\%$) e $1025\,\mu\text{s}$ com
+    FF1-SPECK ($+19{,}9\%$), mantendo estritamente $0\,\text{bits}$ de
+    sobrecusto adicional no pacote transmitido.
+
+    \item \textbf{Invariância do canal sem fio e equivalência de PDR:} ao longo
+    de 560 execuções co-simuladas (SUMO, OMNeT++ e Veins), demonstrou-se que a
+    ocupação do canal (CBR) permanece invariante frente ao \textit{baseline}
+    (variações entre $-0{,}07$ e $+0{,}01\,\text{p.p.}$ e máximo de $20{,}3\%$,
+    abaixo do limiar de $30\%$ do DCC). O teste de equivalência TOST comprovou
+    equivalência estatística de PDR em todas as topologias e regimes de demanda,
+    com diferenças por faixa de distância limitadas a no máximo $0{,}6\,\text{p.p.}$
+
+    \item \textbf{Viabilidade temporal para segurança cooperativa:} o incremento
+    na latência fim a fim ($\Delta T_{\mathrm{E2E}}$ entre $+0{,}176$ e
+    $+0{,}223\,\text{ms}$) refletiu em proporção $1:1$ o custo de processamento
+    e enfileiramento local na fila FIFO $G/D/1$ da OBU, mantendo a latência
+    total estritamente abaixo de $1{,}85\,\text{ms}$ --- com margem superior a
+    $98\%$ em relação ao limite normativo de $100\,\text{ms}$ das normas ETSI e
+    SAE.
+\end{enumerate}
+
+Conclui-se, portanto, que a combinação do modo FF1 com cifradores de bloco
+ultraleves --- destacando-se o \textbf{FF1-SPECK} pela menor latência absoluta e
+o \textbf{FF1-LEA} pela aliança entre eficiência equivalente e padronização
+internacional (ISO/IEC 29192-2 / KS X 3246) --- resolve o compromisso clássico
+entre confidencialidade seletiva e conservação de largura de banda em redes V2X.
+
+\section{Atividades Futuras e Extensões Previstas}
+\label{sec:atividades-futuras}
+
+Para o amadurecimento da pesquisa antes da submissão final à banca de
+qualificação e durante a etapa conclusiva rumo à defesa da dissertação,
+prevê-se o desenvolvimento das seguintes frentes complementares:
+
+\begin{itemize}
+    \item \textbf{Simulações adicionais de estresse extremo (Dez/2026 -- Jan/2027):}
+    expansão da campanha experimental para regimes de densidade extrema e taxas
+    fixas elevadas de geração de CAM, de modo a avaliar o comportamento da fila
+    da OBU e do canal sem fio na transição de ativação do mecanismo DCC
+    ($\mathrm{CBR} \geq 30\%$);
+
+    \item \textbf{Avaliação comparativa com modos de cifra convencionais:}
+    inclusão de um cenário de contraste empregando cifragem simétrica
+    convencional (ex.: AES-GCM/CBC com expansão de \textit{payload}) para
+    quantificar diretamente o ganho relativo de banda proporcionado pela
+    preservação de formato (FF1);
+
+    \item \textbf{Análise de sensibilidade sob cenários adversariais e outras
+    tecnologias de acesso:} investigação preliminar do impacto de rajadas de
+    mensagens inválidas sobre a utilização da CPU ($\rho_{\mathrm{CPU}}$) e
+    discussão da aplicabilidade da metodologia em enlaces C-V2X / 5G NR-V2X;
+
+    \item \textbf{Produção científica:} consolidação dos resultados em artigo
+    técnico-científico para submissão a periódico ou conferência internacional
+    na área de comunicações veiculares e segurança cibernética.
+\end{itemize}
+
+\section{Cronograma de Atividades}
+\label{sec:cronograma}
+
+A Tabela~\ref{tab:cronograma} apresenta o cronograma previsto para a finalização
+do texto de qualificação, inscrição no exame (cujo prazo limite regimental no
+Sistema Janus é 06/04/2027), execução das extensões experimentais e defesa final
+da dissertação.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Cronograma de atividades previstas até a qualificação e a defesa final do mestrado.}
+    \label{tab:cronograma}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lcccccc}
+        \hline
+        \textbf{Atividade} &
+        \textbf{Dez/26} &
+        \textbf{Jan/27} &
+        \textbf{Fev--Mar/27} &
+        \textbf{Abr--Mai/27} &
+        \textbf{Jun--Set/27} &
+        \textbf{Out--Dez/27} \\
+        \hline
+        Revisão do \textit{draft} com o orientador & X & & & & & \\
+        Simulações adicionais (estresse / contraste) & X & X & & & & \\
+        Consolidação do texto de qualificação & & X & X & & & \\
+        Inscrição no Exame de Qualificação (até 06/04/27) & & & X & X & & \\
+        Realização do Exame de Qualificação & & & & X & & \\
+        Incorporação das recomendações da banca & & & & & X & \\
+        Redação e submissão de artigo científico & & & & & X & \\
+        Redação final, depósito e defesa da dissertação & & & & & & X \\
+        \hline
+    \end{tabular}%
+    }
+    \fonte{Elaborado pelo autor.}
+\end{table}

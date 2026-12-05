@@ -1,0 +1,124 @@
+\chapter{Introdução}
+\label{chap:introducao}
+
+As \textit{Vehicular Ad-hoc Networks} (VANETs) e os sistemas de comunicação
+\textit{Vehicle-to-Everything} (V2X) constituem elementos centrais no
+desenvolvimento dos \textit{Intelligent Transportation Systems}
+(ITS)~\cite{abboud2016}. Visando o aumento da segurança viária e a otimização da
+fluidez do tráfego, os veículos trocam informações cinemáticas e operacionais
+por meio de \textit{Cooperative Awareness Messages} (CAM)~\cite{sae2020}.
+
+A eficácia dos serviços cooperativos de segurança em ambientes V2X depende
+diretamente da capacidade do canal sem fio em sustentar baixa latência e elevada
+Taxa de Entrega de Pacotes (\textit{Packet Delivery Ratio} -- PDR) mesmo sob
+alta densidade veicular~\cite{bensatti2023,hasrouni2023}. Contudo, a
+escalabilidade da rede enfrenta limitações estruturais decorrentes da saturação
+do meio sem fio por \textit{broadcast} contínuo de telemetria, somadas às
+vulnerabilidades inerentes à propagação aberta em radiofrequência.
+
+A mitigação dessas vulnerabilidades requer mecanismos de segurança cibernética
+baseados em \textit{Public Key Infrastructure} (PKI), assinaturas digitais
+ECDSA e certificados de chave pública para assegurar autenticidade e integridade
+das mensagens~\cite{etsi2021,yoshizawa2022}. Entretanto, na especificação padrão
+ETSI TS 103 097, os campos de telemetria das mensagens CAM trafegam em texto
+claro, expondo os veículos a riscos de rastreamento passivo. A adoção de cifras
+simétricas convencionais para prover confidencialidade seletiva introduz
+preenchimento (\textit{padding}), vetores de inicialização e \textit{tags} que
+ampliam o tamanho do \textit{payload}, elevando o \textit{Channel Busy Ratio}
+(CBR), as colisões e o risco de acionamento do Controle Descentralizado de
+Congestionamento (DCC). Nesse cenário, a Cifra com Preservação de Formato
+(\textit{Format-Preserving Encryption} -- FPE, modo FF1)~\cite{dworkin2016},
+parametrizada com cifradores de bloco leves (como LEA e SPECK), surge como uma
+alternativa promissora por prover confidencialidade sem acréscimo de bits no
+quadro transmitido.
+
+A avaliação rigorosa desse compromisso entre segurança e desempenho exige que a
+mobilidade dos nós em simulação reflita fielmente o comportamento do tráfego
+real~\cite{khaleghian2023}. Modelos de mobilidade sintéticos não calibrados
+geram padrões de adensamento artificiais que distorcem as métricas da camada de
+comunicação. Assim, a calibração microscópica dos parâmetros de seguimento
+veicular a partir de dados empíricos de volume e velocidade torna-se requisito
+indispensável para fundamentar conclusões válidas sobre o canal V2X.
+
+O problema de pesquisa que orienta este trabalho sintetiza-se na seguinte
+questão: \textit{em que medida a incorporação de confidencialidade seletiva via
+Cifra com Preservação de Formato (FF1) com primitivas criptográficas leves
+impacta a latência fim a fim, a taxa de entrega de pacotes (PDR) e a ocupação do
+canal (CBR) em redes V2X operando sobre cenários urbanos realistas calibrados
+com dados empíricos de tráfego?}
+
+A justificativa deste estudo fundamenta-se na necessidade de conciliar dois
+requisitos tradicionalmente antagônicos em conectividade V2X: o fortalecimento
+da proteção cibernética e da privacidade dos dados de telemetria e a preservação
+da largura de banda e do desempenho determinístico das mensagens de
+segurança~\cite{jadoon2018,mundhe2021}. A relevância acadêmica e técnica reside
+na proposição de uma cadeia metodológica integrada que combina calibração
+microscópica baseada em dados oficiais de tráfego, aferição empírica de custos
+criptográficos em hardware embarcado real e co-simulação de rede com análise
+estatística pareada.
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+O objetivo geral deste trabalho consiste em desenvolver e avaliar uma
+metodologia de fortalecimento da segurança cibernética e otimização de banda em
+redes V2X, baseada em Cifra com Preservação de Formato (FF1) com criptografia
+leve aplicada às mensagens CAM, mantendo a conformidade com os requisitos
+normativos de desempenho em cenários urbanos calibrados a partir de dados
+empíricos de tráfego.
+
+Para alcançar o objetivo geral, definiram-se os seguintes objetivos específicos:
+
+\begin{enumerate}
+    \item Desenvolver um \textit{pipeline} de calibração microscópica do modelo
+    de seguimento veicular de Krauss no simulador SUMO, fundamentado em dados
+    empíricos de volume e velocidade da CET-SP (MSVP 2019), busca logarítmica
+    por bisseção, otimização bayesiana (Optuna/TPE) e estratificação de demanda
+    segundo os Níveis de Serviço (LOS A--F) do HCM;
+
+    \item Aferir empiricamente, em hardware embarcado representativo de uma OBU
+    (ARM Cortex-A53), os tempos de processamento criptográfico do padrão
+    \textit{baseline} ETSI TS 103 097 (ECDSA P-256) e das variantes com cifra
+    FF1-AES, FF1-LEA e FF1-SPECK;
+
+    \item Integrar os custos computacionais medidos a uma plataforma de
+    co-simulação bidirecional (SUMO, OMNeT++ e Veins) com modelagem de fila FIFO
+    $G/D/1$ da OBU, contemplando três topologias urbanas reais de São Paulo: Via
+    Expressa (Av. 23 de Maio), Via Arterial Urbana (Rua da Consolação) e
+    Interseção Semaforizada (Av. Nove de Julho);
+
+    \item Quantificar e comparar estatisticamente, por meio de diferenças
+    pareadas e testes de equivalência (TOST), os impactos dos protocolos seguros
+    sobre a latência fim a fim ($T_{\mathrm{E2E}}$), o PDR global e espacial e o
+    CBR frente aos limiares normativos da ETSI e da SAE.
+\end{enumerate}
+
+\section{Estrutura do Trabalho}
+\label{sec:estrutura-trabalho}
+
+O restante deste documento está organizado em quatro capítulos:
+
+\begin{itemize}
+    \item \textbf{Capítulo~\ref{chap:revisao-literatura} -- Revisão da
+    Literatura:} apresenta os fundamentos de comunicação V2X/VANETs, desempenho
+    em alta densidade, segurança PKI/ETSI, Cifra com Preservação de Formato
+    (FPE/FF1), criptografia leve (LEA e SPECK), simulação e calibração de
+    tráfego, culminando na lacuna de pesquisa identificada;
+
+    \item \textbf{Capítulo~\ref{chap:metodologia} -- Metodologia:} detalha a
+    aquisição de dados da CET-SP, a caracterização das três vias de São Paulo,
+    o procedimento de calibração microscópica, a configuração de demandas HCM, o
+    \textit{benchmark} criptográfico em hardware embarcado, os parâmetros de
+    co-simulação IEEE 802.11p, a fila da OBU e a formulação das métricas;
+
+    \item \textbf{Capítulo~\ref{chap:resultados} -- Resultados e Discussão:}
+    apresenta e analisa os resultados da campanha de 560 simulações, cobrindo a
+    decomposição criptográfica, latência fim a fim, equivalência estatística de
+    PDR (TOST), degradação espacial, ocupação de canal (CBR) e recomendações
+    práticas para redes V2X;
+
+    \item \textbf{Capítulo~\ref{chap:conclusao} -- Conclusões Parciais e
+    Próximos Passos:} sintetiza os resultados já alcançados, delimita as
+    simulações complementares planejadas e apresenta o cronograma de atividades
+    até a qualificação e a defesa final da dissertação.
+\end{itemize}

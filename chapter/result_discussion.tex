@@ -1,0 +1,623 @@
+\chapter{Resultados e Discussão}
+\label{chap:resultados}
+
+Este capítulo apresenta e discute os resultados obtidos a partir da
+campanha de simulações orientada à avaliação de desempenho das comunicações
+veiculares e ao impacto computacional e de rede introduzido pelos mecanismos
+de segurança cibernética. O arcabouço experimental fundamenta-se na
+integração dos simuladores SUMO, OMNeT++ e do \textit{framework} Veins,
+aplicando os parâmetros de mobilidade microscopicamente e macroscopicamente
+calibrados a partir de dados empíricos de tráfego, conforme detalhado no
+Capítulo~\ref{chap:metodologia}.
+
+A investigação avalia comparativamente quatro configurações de protocolo
+aplicadas às mensagens de conscientização cooperativa (\textit{Cooperative
+Awareness Messages} -- CAM):
+
+\begin{itemize}
+
+    \item \textbf{\textit{Baseline} (referência):} implementação padrão da
+    pilha de comunicação segura ETSI TS 103 097~\cite{etsi2021}, na qual a
+    mensagem CAM é transmitida em texto claro com autenticidade e
+    integridade asseguradas por assinatura digital assimétrica baseada no
+    algoritmo ECDSA (\textit{Elliptic Curve Digital Signature Algorithm})
+    com chave de 256 bits (curva NIST P-256) e verificação do respectivo
+    certificado digital.
+
+    \item \textbf{FF1-AES:} mecanismo proposto de proteção à privacidade e
+    confidencialidade seletiva dos campos de telemetria das CAMs, empregando
+    Cifra com Preservação de Formato (\textit{Format-Preserving Encryption}
+    -- FPE) no modo padronizado FF1~\cite{dworkin2016}, operando sobre o
+    cifrador de bloco padrão AES (\textit{Advanced Encryption Standard}) com
+    chave de 128 bits.
+
+    \item \textbf{FF1-LEA:} implementação do modo FF1 parametrizada com o
+    algoritmo de criptografia leve LEA (\textit{Lightweight Encryption
+    Algorithm})~\cite{hong2013}, voltado para eficiência de execução em
+    processadores de 32 bits e unidades de controle de bordo com restrições
+    térmicas e de processamento.
+
+    \item \textbf{FF1-SPECK:} implementação do modo FF1 utilizando como
+    primitiva a cifra de bloco ultraleve SPECK-128/128~\cite{beaulieu2015},
+    otimizada para alto desempenho e baixo consumo computacional em
+    arquiteturas embarcadas.
+
+\end{itemize}
+
+Os quatro protocolos foram submetidos aos três cenários topológicos urbanos
+representativos do município de São Paulo definidos na
+Seção~\ref{sec:caracterizacao-vias}: a Via Expressa (\textit{Highway} -- Av. 23
+de Maio), a Via Arterial Urbana (\textit{Urbanroad} -- Rua da Consolação) e a
+Interseção Semaforizada (\textit{Intersection} -- Av. Nove de Julho com Av. São
+Gabriel / Av. Cidade Jardim). Respeitando a dinâmica operacional calibrada de
+cada via segundo o \textit{Highway Capacity Manual} (HCM), exploraram-se 14
+regimes de demanda ao todo: seis níveis na Via Expressa (LOS A a F, de $200$ a
+$1450\,\text{veíc./h/faixa}$), quatro níveis na Via Arterial Urbana (LOS C a F,
+de $\approx 255$ a $670\,\text{veíc./h/faixa}$, dado que a temporização
+semafórica restringe a razão de velocidade mesmo em baixo fluxo) e quatro níveis
+na Interseção Semaforizada (LOS A, B, C e F, de $\approx 65$ a
+$335\,\text{veíc./h/faixa}$, refletindo a transição abrupta para fila saturada
+ao atingir a capacidade do ciclo semafórico). Combinando os 14 regimes, os 4
+protocolos e 10 sementes estocásticas independentes por configuração, a campanha
+totaliza 560 simulações.
+
+
+\section{Decomposição do Sobrecusto Criptográfico Computacional}
+\label{sec:decomposicao-crypto}
+
+O desempenho temporal do ciclo de vida criptográfico das mensagens CAM é um
+fator crítico para a viabilidade de sistemas ITS, uma vez que as unidades de
+bordo (OBUs) operam sob orçamentos estritos de latência. A
+Figura~\ref{fig:crypto-breakdown} ilustra a decomposição do tempo total de
+processamento criptográfico gasto por mensagem, segregando as etapas de
+transmissão ($T_{\mathrm{TX}}$) e de recepção ($T_{\mathrm{RX}}$) para o
+\textit{baseline} e para os três esquemas avaliados.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{./img/fig1_crypto_latency_breakdown.png}
+    \caption{Decomposição do tempo de processamento criptográfico por mensagem
+    CAM, segregado entre atraso de transmissão (assinatura ECDSA e cifra FF1) e
+    atraso de recepção (verificação ECDSA e decifração FF1).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:crypto-breakdown}
+\end{figure}
+
+No nó transmissor, o atraso $T_{\mathrm{TX}}$ engloba a geração da assinatura
+digital ECDSA (presente em todas as variantes) somada à etapa de cifragem dos
+campos de dados via FF1 nos esquemas seguros. No nó receptor, o atraso
+$T_{\mathrm{RX}}$ compreende a decodificação e validação criptográfica da
+assinatura e do certificado ECDSA, acrescida da decifração dos dados via FF1.
+
+A análise quantitativa da Figura~\ref{fig:crypto-breakdown} (cujos valores
+exatos em microssegundos estão detalhados na
+Tabela~\ref{tab:tempos-criptograficos-hardware}, apresentados a seguir
+arredondados ao inteiro mais próximo) evidencia características fundamentais da
+arquitetura de segurança:
+
+\begin{enumerate}
+
+    \item \textbf{Assimetria computacional intrínseca:} no cenário
+    \textit{baseline}, o processamento de recepção consome $621\,\mu\text{s}$,
+    enquanto a transmissão requer apenas $234\,\mu\text{s}$, resultando em um
+    tempo total de referência de $855\,\mu\text{s}$. Essa diferença
+    decorre do custo matemático da verificação da curva elíptica ECDSA,
+    que exige o dobro de multiplicações escalares de pontos em comparação com
+    a etapa de assinatura. Consequentemente, o nó receptor absorve
+    aproximadamente $72{,}6\%$ da carga computacional do \textit{baseline}.
+
+    \item \textbf{Impacto incremental da cifra com preservação de formato:} a
+    introdução da cifra FF1 com AES-128 eleva o tempo de transmissão para
+    $335\,\mu\text{s}$ ($+101\,\mu\text{s}$) e o tempo de recepção para
+    $722\,\mu\text{s}$ ($+101\,\mu\text{s}$), totalizando
+    $1057\,\mu\text{s}$. Esse acréscimo representa um aumento relativo de
+    apenas $+23{,}7\%$ em relação ao \textit{baseline}.
+
+    \item \textbf{Vantagem das primitivas criptográficas leves:} a
+    substituição do AES por cifradores de bloco leves dentro da estrutura
+    Feistel do modo FF1 proporciona ganhos de eficiência mensuráveis. O
+    protocolo FF1-LEA atinge um tempo total de $1029\,\mu\text{s}$ (TX de
+    $321\,\mu\text{s}$ e RX de $708\,\mu\text{s}$, variação de $+20{,}3\%$),
+    enquanto o protocolo FF1-SPECK alcança o menor tempo entre as soluções
+    cifradas, com $1025\,\mu\text{s}$ (TX de $319\,\mu\text{s}$ e RX de
+    $707\,\mu\text{s}$, variação de $+19{,}9\%$).
+
+\end{enumerate}
+
+O uso de algoritmos leves como SPECK e LEA reduz a sobrecarga computacional da
+cifragem e decifração de $202\,\mu\text{s}$ (com AES) para aproximadamente
+$170\,\mu\text{s}$, gerando uma economia de $\approx 32\,\mu\text{s}$ por
+mensagem. Embora modesta em termos absolutos para um único pacote, essa
+redução torna-se expressiva em cenários de tráfego denso, nos quais uma OBU
+pode ser demandada a verificar dezenas ou centenas de mensagens CAM por
+segundo provenientes de múltiplos veículos vizinhos.
+
+
+\section{Latência Fim a Fim e Análise de Dispersão}
+\label{sec:latencia-e2e}
+
+A latência fim a fim ($T_{\mathrm{E2E}}$) representa o intervalo transcorrido
+desde o instante em que a mensagem de telemetria é gerada na camada de
+aplicação do veículo transmissor até sua recepção e validação completa pela
+camada de aplicação do veículo receptor.
+
+A Figura~\ref{fig:e2e-latency-flow} apresenta o comportamento da latência fim
+a fim média e as respectivas diferenças pareadas ($\Delta$ em relação ao
+\textit{baseline}) em função do volume de tráfego por faixa para as três
+topologias viárias consideradas.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig2_e2e_latency_vs_flow.png}
+    \caption{Latência fim a fim média ($T_{\mathrm{E2E}}$) e respectiva
+    diferença pareada ($\Delta$ vs. \textit{baseline}) com intervalo de
+    confiança de 95\% em função do volume de tráfego por faixa para as
+    topologias de Via Expressa (\textit{Highway}), Via Arterial Urbana
+    (\textit{Urbanroad}) e Interseção Semaforizada (\textit{Intersection}).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:e2e-latency-flow}
+\end{figure}
+
+Observa-se na Figura~\ref{fig:e2e-latency-flow} (gráficos superiores) que a
+latência média exibe uma tendência de crescimento contínuo e aproximadamente
+linear com o aumento do fluxo veicular em todas as topologias. Na Via Expressa
+(\textit{Highway}), a latência do \textit{baseline} eleva-se de
+$1{,}39\,\text{ms}$ sob fluxo livre ($200\,\text{veíc./h/faixa}$, LOS A) até
+$1{,}59\,\text{ms}$ em condições de saturação máxima
+($1450\,\text{veíc./h/faixa}$, LOS F). Para os esquemas com cifra FF1, as
+trajetórias mantêm paralelismo estrito: o FF1-AES varia de $1{,}60\,\text{ms}$
+a $1{,}82\,\text{ms}$, enquanto os esquemas FF1-LEA e FF1-SPECK evoluem de
+$1{,}56$--$1{,}57\,\text{ms}$ a $1{,}78$--$1{,}79\,\text{ms}$.
+
+Nas topologias urbanas (\textit{Urbanroad} e \textit{Intersection}), a
+dinâmica de mobilidade urbana (presença de filas, semáforos e velocidades
+médias reduzidas) reflete-se em valores de latência basal ligeiramente mais
+elevados em níveis moderados de fluxo, partindo de aproximadamente
+$1{,}41\,\text{ms}$ a $1{,}43\,\text{ms}$ e atingindo $1{,}53\,\text{ms}$ a
+$1{,}54\,\text{ms}$ no \textit{baseline}. Sob as variantes com FF1, a
+latência máxima permanece abaixo de $1{,}76\,\text{ms}$.
+
+Um achado metodológico de grande relevância é apresentado no painel inferior
+da Figura~\ref{fig:e2e-latency-flow}, que expõe o incremento pareado
+($\Delta$) da latência em relação ao \textit{baseline} para cada execução:
+
+\begin{equation}
+    \Delta T_{\mathrm{E2E}}
+    =
+    T_{\mathrm{E2E},\,\mathrm{protocolo}}
+    -
+    T_{\mathrm{E2E},\,\mathrm{baseline}}
+    \label{eq:delta-e2e}
+\end{equation}
+
+Em todas as três topologias e em todos os regimes de densidade avaliados, o
+valor de $\Delta T_{\mathrm{E2E}}$ mantém-se praticamente constante (com
+intervalos de confiança de 95\% inferiores à dimensão dos próprios marcadores
+gráficos, $\approx \pm 2\,\mu\text{s}$): em torno de $0{,}21$ a
+$0{,}24\,\text{ms}$ para o FF1-AES, e estavelmente entre $0{,}17$ e
+$0{,}20\,\text{ms}$ para o FF1-LEA e o FF1-SPECK. A estabilidade horizontal
+dessa diferença confirma que o canal de rádio sem fio e os mecanismos de acesso
+ao meio (MAC IEEE 802.11p) não sofrem penalidades adicionais de enfileiramento
+ou contenção decorrentes da inclusão da criptografia. O incremento na latência
+fim a fim é determinado puramente pela sobrecarga de processamento computacional
+local na OBU, evidenciando ausência de efeitos colaterais na camada de rede.
+
+A dispersão estatística desses tempos é detalhada na
+Figura~\ref{fig:latency-boxplots}, que sintetiza a distribuição da latência fim
+a fim por meio de diagramas de caixas (\textit{boxplots}) agregando todas as
+repetições estocásticas e níveis de demanda.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig3_latency_distribution_boxplots.png}
+    \caption{Distribuição da latência fim a fim ($T_{\mathrm{E2E}}$) entre
+    repetições estocásticas e regimes de tráfego para as três topologias
+    analisadas.}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:latency-boxplots}
+\end{figure}
+
+A dispersão apresentada na Figura~\ref{fig:latency-boxplots} destaca a maior
+amplitude interquartil observada na Via Expressa (\textit{Highway}), reflexo da
+ampla faixa de variação de demanda calibrada (entre 200 e
+$1450\,\text{veíc./h/faixa}$), ao passo que as vias urbanas exibem
+distribuições mais concentradas em torno da mediana. Nota-se a ausência de
+caudas longas (\textit{outliers} severos), indicando que nenhuma das variantes
+criptográficas induz instabilidade temporal estocástica.
+
+Adicionalmente, cumpre ressaltar que as normas internacionais de segurança
+veicular (como ETSI EN 302 637-2 e SAE J2735~\cite{sae2020}) estipulam um
+limiar máximo de latência de $100\,\text{ms}$ para mensagens críticas de
+segurança viária cooperativa. Como a latência fim a fim máxima observada em
+todo o estudo permaneceu estritamente inferior a $1{,}85\,\text{ms}$, todos os
+esquemas seguros avaliados operam com margem de segurança superior a $98\%$ em
+relação ao limite normativo.
+
+
+\section{Taxa de Entrega de Pacotes (PDR) e Testes de Equivalência}
+\label{sec:pdr-tost}
+
+A Taxa de Entrega de Pacotes (\textit{Packet Delivery Ratio} -- PDR) é a
+métrica primária para atestar a confiabilidade da comunicação veicular. A
+Figura~\ref{fig:pdr-flow} apresenta o PDR médio em função do volume de tráfego
+(painel superior) e as diferenças pareadas frente ao \textit{baseline}
+(painel inferior).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig4_pdr_vs_flow.png}
+    \caption{Taxa de Entrega de Pacotes (PDR) em função do volume de tráfego por
+    faixa (painel superior) e diferença pareada ($\Delta$ vs. \textit{baseline})
+    com intervalo de confiança de 95\% comparada à margem de equivalência TOST
+    de $\pm 1{,}0\,\text{p.p.}$ (painel inferior).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:pdr-flow}
+\end{figure}
+
+No painel superior da Figura~\ref{fig:pdr-flow}, observa-se a degradação
+natural do PDR à medida que a densidade veicular se intensifica. Esse fenômeno
+é consequência direta do aumento do número de nós emissores competindo pelo
+canal sem fio compartilhado, intensificando o nível de interferência mútua, o
+efeito de nós ocultos e a probabilidade de colisões no mecanismo CSMA/CA da
+camada MAC. Na Via Expressa (\textit{Highway}), o PDR decai de $85{,}1\%$ no
+regime de fluxo livre ($200\,\text{veíc./h/faixa}$) para $75{,}0\%$ no regime
+de saturação plena ($1450\,\text{veíc./h/faixa}$). Na Via Arterial Urbana
+(\textit{Urbanroad}), o PDR varia de $87{,}8\%$ a $81{,}8\%$, enquanto na
+Interseção Semaforizada (\textit{Intersection}) a taxa varia entre $86{,}4\%$ e
+$83{,}8\%$.
+
+É perceptível visualmente que as quatro curvas sobrepõem-se com elevado grau de
+concordância em todas as topologias. Para comprovar formalmente que a
+introdução da cifra FF1 não acarreta degradação estatisticamente relevante na
+taxa de entrega, aplicou-se o procedimento de teste de equivalência estatística
+TOST (\textit{Two One-Sided Tests})~\cite{walker2011}.
+
+Adotou-se como critério de relevância prática uma margem de equivalência estrita
+de $\Delta_{\mathrm{TOST}} = \pm 1{,}0$ ponto percentual ($\text{p.p.}$),
+destacada pela área sombreada em cinza no painel inferior da
+Figura~\ref{fig:pdr-flow}. A formulação das hipóteses de equivalência é dada
+por:
+
+\begin{align}
+    H_{01}&: \Delta_{\mathrm{PDR}} \leq -\Delta_{\mathrm{TOST}} \quad
+    \text{versus} \quad
+    H_{a1}: \Delta_{\mathrm{PDR}} > -\Delta_{\mathrm{TOST}} \\
+    H_{02}&: \Delta_{\mathrm{PDR}} \geq +\Delta_{\mathrm{TOST}} \quad
+    \text{versus} \quad
+    H_{a2}: \Delta_{\mathrm{PDR}} < +\Delta_{\mathrm{TOST}}
+\end{align}
+
+Como demonstrado no painel inferior da Figura~\ref{fig:pdr-flow}, embora o
+deslocamento temporal de $+85$ a $+101\,\mu\text{s}$ no instante de transmissão
+altere microscopicamente as realizações estocásticas de contenção CSMA/CA sob
+fluxo intenso, os intervalos de confiança de 95\% para as diferenças pareadas
+($\Delta_{\mathrm{PDR}}$) situam-se integralmente no interior dos limites de
+equivalência $[-1{,}0;\,+1{,}0]\,\text{p.p.}$, com variações médias contidas
+entre $-0{,}50\,\text{p.p.}$ e $+0{,}20\,\text{p.p.}$. Dado que o procedimento
+TOST clássico ao nível $\alpha = 0{,}05$ requer apenas que o intervalo de
+confiança de 90\% permaneça contido na margem de equivalência, a verificação
+por meio do intervalo de 95\% constitui um critério ainda mais conservador
+($\alpha = 0{,}025$ por cauda). Rejeitam-se, portanto, ambas as hipóteses nulas
+de não equivalência, demonstrando com elevado rigor estatístico que as
+variantes FF1-AES, FF1-LEA e FF1-SPECK são operacionalmente equivalentes ao
+\textit{baseline} em termos de taxa de entrega de pacotes.
+
+
+\section{Degradação Espacial do PDR sob Regime Crítico de Saturação}
+\label{sec:pdr-distancia}
+
+Para avaliar o comportamento da comunicação no pior cenário de operação,
+analisou-se a degradação espacial do PDR em função da distância física de
+separação entre veículo transmissor e receptor. Selecionou-se o regime mais
+severo da campanha experimental: a Via Expressa (\textit{Highway}) sob o nível
+de serviço F (LOS F, demanda máxima de $1450\,\text{veíc./h/faixa}$),
+caracterizada por alta densidade de nós e intensa competição pelo espectro.
+
+Os resultados foram discretizados em intervalos de distância de $50\,\text{m}$
+e são apresentados na Figura~\ref{fig:pdr-distance}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{./img/fig5_pdr_distance_decay_highway.png}
+    \caption{Degradação espacial da Taxa de Entrega de Pacotes (PDR) por faixa
+    de distância transmissor-receptor para o cenário de saturação crítica (Via
+    Expressa, LOS F, $1450\,\text{veíc./h/faixa}$; eixo vertical recortado entre
+    $60\%$ e $100\%$).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:pdr-distance}
+\end{figure}
+
+A análise da Figura~\ref{fig:pdr-distance} permite decompor o alcance
+operacional da comunicação cooperativa em zonas funcionais:
+
+\begin{itemize}
+
+    \item \textbf{Zona de segurança imediata ($0$ a $50\,\text{m}$):}
+    representa o raio de ação prioritário para manobras de emergência e
+    frenagem cooperativa. Nessa zona, o PDR alcança $96{,}5\%$ no
+    \textit{baseline}, $96{,}1\%$ no FF1-AES, $96{,}1\%$ no FF1-LEA e
+    $96{,}2\%$ no FF1-SPECK. A garantia de entrega acima de $96\%$ assegura a
+    eficácia das aplicações críticas de prevenção de colisão mesmo sob
+    tráfego saturado.
+
+    \item \textbf{Zona de médio alcance ($50$ a $150\,\text{m}$):} na faixa de
+    $50$ a $100\,\text{m}$, o PDR permanece elevado, em torno de $90{,}2\%$
+    (\textit{baseline}) e $89{,}6\%$ a $89{,}7\%$ (esquemas FF1). Na faixa de
+    $100$ a $150\,\text{m}$, a taxa atinge aproximadamente $79{,}2\%$ no
+    \textit{baseline} e $78{,}6\%$ a $78{,}7\%$ nos protocolos seguros.
+
+    \item \textbf{Zona de alerta estendido ($150$ a $250\,\text{m}$):} entre
+    $150$ e $200\,\text{m}$, o PDR situa-se em $70{,}6\%$ (\textit{baseline}) e
+    $70{,}1\%$ a $70{,}2\%$ (esquemas FF1). Na faixa de $200$ a $250\,\text{m}$, o
+    efeito conjugado de atenuação de propagação por espaço livre, sombreamento
+    causado pela massa metálica dos veículos adjacentes e desvanecimento reduz
+    o PDR para $62{,}2\%$ no \textit{baseline} e $61{,}8\%$ a $61{,}9\%$ nos
+    demais esquemas.
+
+    \item \textbf{Fronteira de alcance de recepção ($250$ a $300\,\text{m}$):}
+    acima de $250\,\text{m}$, a atenuação de percurso conjugada aos ganhos
+    negativos do diagrama azimutal da antena monopolo e ao desvanecimento
+    Nakagami-$m$ ($m = 0{,}75$) aproxima ou reduz a potência recebida abaixo do
+    limiar de sensibilidade do receptor ($-89\,\text{dBm}$) frente à
+    interferência mútua, derrubando acentuadamente a taxa de decodificação para
+    patamares inferiores ao piso de $60\%$ exibido na escala da
+    Figura~\ref{fig:pdr-distance}.
+
+\end{itemize}
+
+Em todas as faixas de distância analisadas, a diferença absoluta de PDR entre
+o \textit{baseline} e qualquer um dos protocolos protegidos por FF1 não
+excedeu $0{,}6\,\text{p.p.}$ (situando-se abaixo da margem de equivalência de
+$1{,}0\,\text{p.p.}$). Demonstra-se, com isso, que a incorporação da cifra não
+causa retração no horizonte de alcance de comunicação nem cria zonas de sombra
+adicionais.
+
+
+\section{Ocupação do Canal de Rádio (CBR) e Dinâmica de Congestionamento}
+\label{sec:cbr-analise}
+
+A Razão de Ocupação do Canal (\textit{Channel Busy Ratio} -- CBR) mensura a
+porcentagem de tempo em que a camada física detecta o canal de comunicação como
+ocupado por pacotes transmitidos ou energia de interferência acima do limiar de
+sensibilidade de detecção de portadora (\textit{Carrier Sense Threshold}).
+
+A Figura~\ref{fig:cbr-flow} apresenta o CBR em função do volume de tráfego por
+faixa (painel superior) e o respectivo delta pareado frente ao
+\textit{baseline} (painel inferior), contrastados com o limiar de ativação do
+mecanismo normativo de controle descentralizado de congestionamento (DCC).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig6_cbr_vs_flow.png}
+    \caption{Taxa de ocupação do canal de rádio (CBR) vs. volume de tráfego
+    por faixa (painel superior) e respectiva diferença pareada ($\Delta$ vs.
+    \textit{baseline}) em pontos percentuais (painel inferior), com indicação
+    do limiar de acionamento do DCC em $\text{CBR} = 30\%$.}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:cbr-flow}
+\end{figure}
+
+O comportamento do CBR exibido no painel superior da
+Figura~\ref{fig:cbr-flow} revela crescimento monotônico linear com o aumento
+do volume veicular em todas as topologias. Na Via Expressa
+(\textit{Highway}), o CBR evolui de $2{,}8\%$ no menor nível de demanda
+($200\,\text{veíc./h/faixa}$) até $20{,}3\%$ na condição de saturação máxima
+($1450\,\text{veíc./h/faixa}$). Na Via Arterial Urbana (\textit{Urbanroad}), o
+CBR atinge $13{,}0\%$ sob saturação ($670\,\text{veíc./h/faixa}$), enquanto na
+Interseção Semaforizada (\textit{Intersection}) o valor máximo alcança
+$7{,}9\%$ sob $330\,\text{veíc./h/faixa}$.
+
+Dois aspectos operacionais essenciais devem ser destacados:
+
+\begin{enumerate}
+
+    \item \textbf{Margem de operação segura frente ao DCC:} as normas do
+    ETSI para controle de congestionamento em redes veiculares (ETSI TS 102
+    687~\cite{etsi2018dcc}) estabelecem que o algoritmo de DCC inicia suas
+    ações de mitigação ativa (redução da taxa de geração de mensagens CAM,
+    atenuação da potência de transmissão e elevação do limiar de detecção)
+    quando o CBR ultrapassa o patamar de $30\%$. Como ilustrado pela linha
+    tracejada vermelha na Figura~\ref{fig:cbr-flow}, mesmo no cenário de maior
+    estresse de canal (Via Expressa com $1450\,\text{veíc./h/faixa}$), o CBR
+    permaneceu limitado a $20{,}3\%$, situando-se confortavelmente abaixo da
+    faixa de restrição do DCC. Isso garante que a rede opere em regime estável
+    sem acionar contingências punitivas de estrangulamento de tráfego.
+
+    \item \textbf{Invariância de ocupação espectral pelo uso de FPE:} o painel
+    inferior da Figura~\ref{fig:cbr-flow} demonstra que as diferenças de CBR
+    entre as variantes criptográficas e o \textit{baseline} são praticamente
+    nulas, oscilando em variações estocásticas residuais de centésimos de ponto
+    percentual (entre $-0{,}07\,\text{p.p.}$ e $+0{,}01\,\text{p.p.}$, mais de
+    uma ordem de grandeza aquém da margem de equivalência de
+    $\pm 1{,}0\,\text{p.p.}$).
+
+\end{enumerate}
+
+Essa invariância física e espectral é o benefício direto proporcionado pela
+adoção da Cifra com Preservação de Formato (\textit{Format-Preserving
+Encryption}). Diferentemente de cifras convencionais por bloco em modos de
+operação tradicionais (como CBC ou GCM), que exigem preenchimento de bloco
+(\textit{padding}) e a transmissão de vetores de inicialização (IV) e tags de
+autenticação que ampliam o tamanho do pacote, o algoritmo FF1 preserva a
+cardinalidade e o tamanho exato dos campos de telemetria originais em nível de
+bytes. Como o tamanho do quadro transmitido no ar é rigorosamente idêntico ao do
+\textit{baseline}, o tempo de ocupação do meio (\textit{airtime}) não se altera,
+eliminando a sobrecarga de canal que normalmente degrada redes veiculares densas.
+
+
+\section{Consolidação dos Efeitos Pareados e Painel Executivo}
+\label{sec:painel-executivo}
+
+Para consolidar as evidências colhidas ao longo dos cenários e validar a
+relação de causa e efeito das modificações propostas, a
+Figura~\ref{fig:paired-deltas} apresenta a comparação unificada das
+diferenças pareadas médias com intervalos de confiança de 95\% para três
+métricas fundamentais: $\Delta$ Latência Fim a Fim, $\Delta$ Latência de
+Processamento e $\Delta$ PDR.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig7_paired_deltas_vs_baseline.png}
+    \caption{Diferenças pareadas em relação ao \textit{baseline} ($\Delta =
+    \text{Protocolo} - \text{Baseline}$) com intervalos de confiança de 95\%
+    para as três topologias viárias avaliadas: $\Delta$ Latência Fim a Fim
+    (painel esquerdo), $\Delta$ Latência de Processamento (painel central) e
+    $\Delta$ PDR em pontos percentuais (painel direito).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:paired-deltas}
+\end{figure}
+
+A comparação entre o painel esquerdo ($\Delta$ Latência Fim a Fim) e o painel
+central ($\Delta$ Latência de Processamento) da Figura~\ref{fig:paired-deltas}
+fornece a confirmação empírica da hipótese central deste trabalho:
+
+\begin{itemize}
+
+    \item No protocolo FF1-AES, o incremento de processamento computacional
+    médio é de $+0{,}222\,\text{ms}$ na Via Expressa, $+0{,}223\,\text{ms}$ na
+    Via Arterial Urbana e $+0{,}210\,\text{ms}$ na Interseção Semaforizada. A
+    correspondente variação observada na latência fim a fim média no nível de
+    rede foi de $+0{,}221\,\text{ms}$, $+0{,}221\,\text{ms}$ e
+    $+0{,}210\,\text{ms}$, respectivamente.
+
+    \item Para os protocolos leves FF1-LEA e FF1-SPECK, os valores de
+    incremento de processamento situam-se em $+0{,}180\,\text{ms}$ a
+    $+0{,}191\,\text{ms}$ (LEA) e $+0{,}176\,\text{ms}$ a $+0{,}188\,\text{ms}$
+    (SPECK), reproduzindo-se de forma espelhada na latência fim a fim com
+    desvios inferiores a $2\,\mu\text{s}$.
+
+\end{itemize}
+
+Essa correspondência quase unitária ($1:1$) demonstra que a latência no canal
+de comunicação sem fio é invariante em relação à adição da cifra FF1,
+comprovando que todo o acréscimo temporal decorre estritamente do processamento
+local na unidade de bordo. Observa-se, adicionalmente, que o incremento médio
+de processamento na simulação excede em aproximadamente $6$ a $20\,\mu\text{s}$
+o tempo de serviço isolado aferido na bancada embarcada
+(Seção~\ref{sec:decomposicao-crypto}); essa parcela residual corresponde ao
+tempo de espera adicional na fila FIFO $G/D/1$ da OBU
+(Capítulo~\ref{chap:metodologia}) sob maiores taxas de chegada de pacotes,
+sendo mais pronunciada na Via Expressa e na Via Arterial Urbana do que na
+Interseção Semaforizada.
+
+No painel direito da Figura~\ref{fig:paired-deltas}, o impacto consolidado no
+PDR revela variações médias microscópicas entre $-0{,}26\,\text{p.p.}$
+(FF1-SPECK em \textit{Urbanroad}) e $-0{,}01\,\text{p.p.}$ (em
+\textit{Intersection}, onde os intervalos de confiança de 95\% cruzam a linha de
+neutralidade zero), permanecendo em todas as topologias cerca de quatro a cinco
+vezes abaixo do limiar prático de $\pm 1{,}0\,\text{p.p.}$
+
+A visão integrada de todo o conjunto de simulações é sintetizada no painel
+executivo na forma de matrizes de mapas térmicos, apresentado na
+Figura~\ref{fig:heatmaps}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{./img/fig8_executive_heatmaps.png}
+    \caption{Mapa térmico executivo consolidando o desempenho global e o
+    impacto criptográfico em todas as topologias e protocolos. Linha superior:
+    métricas de desempenho global absoluto ($T_{\mathrm{E2E}}$, PDR e CBR).
+    Linha inferior: diferenças pareadas em relação ao \textit{baseline}
+    ($\Delta$ Processamento, $\Delta$ Latência Fim a Fim e $\Delta$ PDR).}
+    \fonte{Elaborado pelo autor.}
+    \label{fig:heatmaps}
+\end{figure}
+
+A linha superior da Figura~\ref{fig:heatmaps} retrata o perfil operacional
+médio global:
+
+\begin{itemize}
+
+    \item \textbf{Latência Fim a Fim:} o \textit{baseline} apresenta valores
+    médios consolidados de $1{,}48\,\text{ms}$ a $1{,}49\,\text{ms}$ nas três
+    topologias; o FF1-AES eleva a média para $1{,}70\,\text{ms}$, enquanto os
+    protocolos FF1-LEA e FF1-SPECK estabelecem a média em $1{,}67\,\text{ms}$
+    e $1{,}66$ a $1{,}67\,\text{ms}$, respectivamente.
+
+    \item \textbf{PDR Global:} a média agregada atinge $81{,}0\%$ a
+    $81{,}2\%$ na Via Expressa, $84{,}4\%$ a $84{,}7\%$ na Via Arterial Urbana
+    e $85{,}1\%$ a $85{,}2\%$ na Interseção Semaforizada, evidenciando paridade
+    absoluta entre todas as colunas.
+
+    \item \textbf{CBR Global:} a ocupação média estabiliza-se em $10{,}4\%$ na
+    Via Expressa, $9{,}7\%$ na Via Arterial Urbana e $4{,}7\%$ na Interseção
+    Semaforizada para todas as configurações de protocolo testadas.
+
+\end{itemize}
+
+Na linha inferior da Figura~\ref{fig:heatmaps}, os mapas térmicos de variação
+pareada reforçam visualmente a uniformidade do comportamento entre cenários e o
+ganho de eficiência das primitivas leves. A variante FF1-SPECK destaca-se como
+a solução de melhor desempenho global, proporcionando o menor sobrecusto de
+processamento ($+0{,}176$ a $+0{,}188\,\text{ms}$) e menor incremento na
+latência fim a fim, mantendo estrita neutralidade nas métricas de confiabilidade
+e de ocupação do canal sem fio.
+
+
+\section{Discussão Integrada e Recomendações para Redes V2X}
+\label{sec:discussao-integrada}
+
+Os resultados experimentais obtidos corroboram e expandem as hipóteses
+levantadas na literatura quanto aos desafios de compatibilizar segurança e
+desempenho em redes veiculares ad-hoc (VANETs).
+
+Diversos estudos prévios, como os conduzidos por Rufino et
+al.~\cite{rufino2019} e Tortora et al.~\cite{tortora2023}, apontaram que o
+aumento do tamanho das mensagens decorrente da inclusão de certificados
+digitais e cabeçalhos de segurança é o vetor primário de degradação da camada
+física, intensificando as colisões e precipitando a saturação prematura do canal
+de rádio sob tráfego adensado.
+
+A metodologia investigada neste trabalho contorna essa limitação ao dissociar
+o fortalecimento da privacidade e da confidencialidade do crescimento no
+tamanho do pacote de dados transmitido. Ao adotar a Cifra com Preservação de
+Formato (FPE/FF1), assegura-se que campos críticos de telemetria veicular
+possam ser transmitidos sob cifra forte sem qualquer incremento no número de
+bytes do quadro no ar. Em consequência direta dessa neutralidade de tamanho:
+
+\begin{enumerate}
+
+    \item O canal de comunicação de rádio não experimenta nenhum acréscimo de
+    ocupação (CBR), preservando a capacidade espectral da rede e mantendo o
+    sistema afastado dos limiares de acionamento do controle descentralizado de
+    congestionamento (DCC).
+
+    \item A Taxa de Entrega de Pacotes (PDR) preserva estrita equivalência
+    estatística com o padrão em texto claro em todos os regimes de demanda e
+    distâncias de comunicação, garantindo que o horizonte de consciência
+    situacional dos veículos cooperativos permaneça intacto.
+
+    \item O impacto na latência fim a fim restringe-se estritamente à execução
+    local dos algoritmos na CPU da unidade de bordo, com acréscimo total de
+    apenas $\approx 0{,}18\,\text{ms}$ quando empregadas cifras leves como
+    SPECK ou LEA, mantendo a latência global abaixo de $1{,}85\,\text{ms}$,
+    patamar amplamente compatível com os requisitos das normas ETSI e SAE.
+
+\end{enumerate}
+
+Em síntese, do ponto de vista de engenharia de sistemas embarcados e
+implantação em redes V2X, os resultados sustentam duas recomendações práticas
+principais: (i) em OBUs com restrições estritas de latência e sem aceleração em
+hardware para AES (como extensões criptográficas ARMv8-A), o esquema
+\textbf{FF1-SPECK} entrega a menor sobrecarga computacional absoluta
+($+19{,}9\%$); e (ii) em cenários que exijam conformidade estrita com normas
+internacionais de criptografia leve (como a família ISO/IEC 29192-2 e o padrão
+sul-coreano KS X 3246), o esquema \textbf{FF1-LEA} oferece desempenho
+virtualmente idêntico (diferença inferior a $4\,\mu\text{s}$ por mensagem em
+relação ao SPECK), mantendo a mesma neutralidade espectral.
+
+Cumpre delimitar, por fim, o escopo experimental desta campanha: os resultados
+refletem o padrão de acesso IEEE 802.11p sob modelos calibrados de mobilidade
+urbana e não incluem cenários de sobrecarga adversarial (como ataques de
+negação de serviço ou inundação de assinaturas inválidas) nem a operação com
+aceleração criptográfica dedicada em hardware (HSM/AES-NI). A extensão da
+avaliação para regimes de congestionamento acima do limiar do DCC e para
+arquiteturas C-V2X compõe o conjunto de investigações complementares previstas
+para a etapa final da dissertação.
+
+Em conclusão, os dados demonstram que a parametrização do modo FF1 com
+cifradores de bloco ultraleves (notadamente o SPECK-128/128 e o LEA-128)
+constitui uma abordagem eficiente e viável para o fortalecimento da segurança
+cibernética em conectividade V2X, resolvendo o compromisso histórico entre
+proteção de dados e conservação de largura de banda em sistemas de transporte
+inteligentes.

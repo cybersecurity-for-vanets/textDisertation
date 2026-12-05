@@ -1,0 +1,262 @@
+\documentclass[]{politex}
+% ========== Opções ==========
+% pnumromarab - Numeração de páginas usando algarismos romanos na parte pré-textual e arábicos na parte textual
+% abnttoc - Forçar paginação no sumário conforme ABNT (inclui "p." na frente das páginas)
+% normalnum - Numeração contínua de figuras e tabelas 
+%	(caso contrário, a numeração é reiniciada a cada capítulo)
+% draftprint - Ajusta as margens para impressão de rascunhos
+%	(reduz a margem interna)
+% twosideprint - Ajusta as margens para impressão frente e verso
+% capsec - Forçar letras maiúsculas no título das seções
+% espacosimples - Documento usando espaçamento simples
+% espacoduplo - Documento usando espaçamento duplo
+%	(o padrão é usar espaçamento 1.5)
+% times - Tenta usar a fonte Times New Roman para o corpo do texto
+% noindentfirst - Não indenta o primeiro parágrafo dos capítulos/seções
+
+
+% ========== Packages ==========
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amsthm,amsfonts,amssymb}
+\usepackage{graphicx,cite,enumerate}
+
+
+% ========== Language options ==========
+\usepackage[brazil]{babel}
+%\usepackage[english]{babel}
+
+
+% ========== ABNT (requer ABNTeX 2) ==========
+%	http://www.ctan.org/tex-archive/macros/latex/contrib/abntex2
+\usepackage[num]{abntex2cite}
+
+% Forçar o abntex2 a usar [ ] nas referências ao invés de ( )
+\citebrackets{[}{]}
+
+% Comando para atribuição de fonte em figuras e tabelas (padrão ABNT/POLI-USP)
+\newcommand{\fonte}[1]{\par\vspace{2pt}{\footnotesize Fonte: #1}}
+
+
+
+% ========== Opções do documento ==========
+% Título
+\titulo{Metodologia de Fortalecimento de Segurança Cibernética e Otimização de Banda em Conectividade V2X no Contexto de VANETs}
+
+% Autor
+\autor{Fabio Alberto Torres Madueno}
+
+% Para múltiplos autores (TCC)
+%\autor{Nome Sobrenome\\%
+%		Nome Sobrenome\\%
+%		Nome Sobrenome}
+
+% Orientador / Coorientador
+\orientador{Prof. Dr. Leopoldo Rideki Yoshioka}
+% \coorientador{Nome do coorientador (opcional)}
+
+% Tipo de documento
+%\tcc{Eletricista com ênfase em Sistemas Eletrônicos}
+\dissertacao{Engenharia Elétrica}
+%\teseDOC{Engenharia Elétrica}
+%\teseLD
+%\memorialLD
+
+% Departamento e área de concentração
+\departamento{Engenharia Elétrica}
+\areaConcentracao{Sistemas Eletrônicos}
+
+% Local
+\local{São Paulo}
+
+% Ano
+\data{2026}
+
+
+
+
+\begin{document}
+% ========== Capa e folhas de rosto ==========
+\capa
+\falsafolhaderosto
+\folhaderosto
+
+
+% ========== Folha de assinaturas (opcional) ==========
+%\begin{folhadeaprovacao}
+%	\assinatura{Prof.\ X}
+%	\assinatura{Prof.\ Y}
+%	\assinatura{Prof.\ Z}
+%\end{folhadeaprovacao}
+
+
+% ========== Ficha catalográfica ==========
+% Fazer solicitação no site:
+%	http://www.poli.usp.br/en/bibliotecas/servicos/catalogacao-na-publicacao.html
+
+
+% ========== Dedicatória (opcional) ==========
+% \dedicatoria{Dedicatória}
+
+
+% ========== Agradecimentos ==========
+% \begin{agradecimentos}
+
+% Thanks...
+
+% \end{agradecimentos}
+
+
+% ========== Epígrafe (opcional) ==========
+% \epigrafe{%
+% 	\emph{``Epígrafe''}
+% 	\begin{flushright}
+% 		-{}- Autor
+% 	\end{flushright}
+% }
+
+
+% ========== Resumo ==========
+\begin{resumo}
+As Redes Veiculares Ad-hoc (\textit{Vehicular Ad-hoc Networks} -- VANETs) e os
+sistemas de comunicação Veículo-para-Tudo (\textit{Vehicle-to-Everything} --
+V2X) sustentam aplicações cooperativas de segurança viária por meio do envio
+periódico de Mensagens de Conscientização Cooperativa (\textit{Cooperative
+Awareness Messages} -- CAM). Embora a especificação ETSI TS 103 097 assegure
+autenticidade e integridade via assinaturas digitais ECDSA P-256, os campos de
+telemetria trafegam em texto claro, enquanto modos convencionais de cifragem
+expandem o tamanho dos pacotes e agravam a saturação do canal sem fio. Este
+trabalho propõe e avalia uma metodologia para fortalecimento da segurança
+cibernética e otimização de banda em conectividade V2X, baseada na Cifra com
+Preservação de Formato (\textit{Format-Preserving Encryption} -- FPE, modo FF1)
+parametrizada com cifradores de bloco leves (AES-128, LEA-128 e SPECK-128/128),
+assegurando sobrecusto de rede nulo ($0\,\text{bits}$ adicionais). A metodologia
+integra calibração microscópica de tráfego (modelo de Krauss) com dados
+empíricos da CET-SP via busca logarítmica por bisseção e otimização bayesiana
+(Optuna/TPE), estratificação de demanda segundo os seis Níveis de Serviço (LOS
+A--F) do \textit{Highway Capacity Manual}, aferição empírica de tempos
+criptográficos em hardware embarcado ARM Cortex-A53 e co-simulação bidirecional
+(SUMO, OMNeT++ e Veins) com modelagem de fila FIFO $G/D/1$ da unidade de bordo
+(OBU) em três topologias urbanas reais de São Paulo (Av. 23 de Maio, Rua da
+Consolação e Av. Nove de Julho). Ao longo de 560 simulações, os resultados
+demonstram que o modo FF1 com cifras leves eleva o tempo computacional por CAM
+em apenas $+19{,}9\%$ (FF1-SPECK) a $+20{,}3\%$ (FF1-LEA) frente ao
+\textit{baseline} ($855\,\mu\text{s}$), mantendo a latência fim a fim abaixo de
+$1{,}85\,\text{ms}$ (margem superior a $98\%$ frente ao limiar normativo de
+$100\,\text{ms}$), com ocupação de canal (CBR) invariante ($\leq 20{,}3\%$,
+abaixo do limiar de $30\%$ do DCC) e equivalência estatística na Taxa de Entrega
+de Pacotes (PDR) comprovada via teste TOST ($\pm 1{,}0\,\text{p.p.}$). Conclui-se
+que a parametrização do FF1 com cifras ultraleves viabiliza confidencialidade
+seletiva em redes V2X sem penalizar a largura de banda nem a confiabilidade do
+canal.
+%
+\\[2\baselineskip]
+%
+\textbf{Palavras-Chave} -- VANETs, V2X, Segurança Cibernética, Cifra com Preservação de Formato (FPE), Criptografia Leve.
+\end{resumo}
+
+
+% ========== Abstract ==========
+\begin{abstract}
+Vehicular Ad-hoc Networks (VANETs) and Vehicle-to-Everything (V2X)
+communications underpin cooperative road safety applications through the
+periodic broadcast of Cooperative Awareness Messages (CAMs). While the ETSI TS
+103 097 standard ensures message authenticity and integrity via ECDSA P-256
+digital signatures, telemetry fields are transmitted in plaintext, whereas
+conventional symmetric encryption modes inflate packet sizes and worsen wireless
+channel congestion. This work proposes and evaluates a methodology for
+strengthening cybersecurity and preserving bandwidth in V2X connectivity using
+Format-Preserving Encryption (FPE, FF1 mode) parameterized with lightweight
+block ciphers (AES-128, LEA-128, and SPECK-128/128), achieving zero additional
+network payload overhead ($0\,\text{bits}$). The methodology combines
+microscopic traffic calibration (Krauss car-following model) using empirical
+CET-SP data via logarithmic bisection search and Bayesian optimization
+(Optuna/TPE), demand stratification across all six Highway Capacity Manual
+Levels of Service (LOS A--F), empirical cryptographic benchmarking on embedded
+ARM Cortex-A53 hardware, and bidirectional co-simulation (SUMO, OMNeT++, and
+Veins) incorporating an On-Board Unit (OBU) FIFO $G/D/1$ processing queue across
+three real urban topologies in S\~ao Paulo (Av. 23 de Maio, Rua da Consola\c{c}\~ao,
+and Av. Nove de Julho). Across 560 simulation runs, results show that
+lightweight FF1 increases per-CAM computational time by only $+19.9\%$
+(FF1-SPECK) to $+20.3\%$ (FF1-LEA) over the baseline ($855\,\mu\text{s}$),
+keeping end-to-end latency strictly below $1.85\,\text{ms}$ (more than $98\%$
+margin relative to the $100\,\text{ms}$ safety threshold), with invariant
+Channel Busy Ratio (CBR $\leq 20.3\%$, below the $30\%$ DCC threshold) and
+statistically equivalent Packet Delivery Ratio (PDR) verified via TOST
+($\pm 1.0\,\text{p.p.}$). These findings confirm that coupling FF1 with
+lightweight block ciphers enables selective confidentiality in V2X networks
+without degrading spectrum utilization or communication reliability.
+%
+\\[2\baselineskip]
+%
+\textbf{Keywords} -- VANETs, V2X, Cybersecurity, Format-Preserving Encryption (FPE), Lightweight Cryptography.
+\end{abstract}
+
+
+% ========== Listas (opcional) ==========
+\listadefiguras
+\listadetabelas
+
+
+\include{chapter/glossary}
+
+% ========== Sumário ==========
+\sumario
+
+
+
+% ========== Elementos textuais ==========
+
+% \part{Introdução}
+
+\include{chapter/introduction}
+
+\include{chapter/literature_review}
+
+\include{chapter/methodology}
+
+\include{chapter/result_discussion}
+
+\include{chapter/conclusion}
+
+
+% \capepigrafe[0.5\textwidth]{``Frase espirituosa de um autor famoso''}{Autor famoso}
+
+% \blindtext
+
+% \begin{citacaoLonga}
+% 	\blindtext
+% \end{citacaoLonga}
+
+% \blindtext
+
+
+
+% \blinddocument
+
+
+% ========== Referências ==========
+% --- IEEE ---
+% 	http://www.ctan.org/tex-archive/macros/latex/contrib/IEEEtran
+% \bibliographystyle{IEEEbib}
+
+% --- ABNT (requer ABNTeX 2) ---
+% 	http://www.ctan.org/tex-archive/macros/latex/contrib/abntex2
+\bibliographystyle{abntex2-num}
+
+\bibliography{references}
+
+
+% ========== Apêndices (opcional) ==========
+% \apendice
+% \chapter{}
+% \chapter{Beta}
+
+
+% ========== Anexos (opcional) ==========
+% \anexo
+% \chapter{Alpha}
+% \chapter{}
+
+
+
+\end{document}
