@@ -5,10 +5,9 @@ A metodologia deste trabalho fundamenta-se em um arcabouço de co-simulação
 computacional bidirecional integrando simulação microscópica de mobilidade e
 simulação de rede sem fio veicular. O objetivo central é quantificar com
 precisão o impacto do sobrecusto computacional e de comunicação introduzido
-por esquemas criptográficos com preservação de formato nas redes veiculares
-ad-hoc (\textit{Vehicular Ad-hoc Networks} -- VANETs), operando sobre cenários
-urbanos realistas calibrados com dados empíricos de tráfego da cidade de São
-Paulo.
+por esquemas criptográficos com preservação de formato nas VANETs, operando
+sobre cenários urbanos realistas calibrados com dados empíricos de tráfego da
+cidade de São Paulo.
 
 A arquitetura metodológica geral adotada nas simulações é apresentada no
 diagrama de blocos da Figura~\ref{fig:metodologia-geral}.
@@ -16,8 +15,12 @@ diagrama de blocos da Figura~\ref{fig:metodologia-geral}.
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.95\textwidth]{./img/calibSUMO.png}
-    \caption{Diagrama de blocos geral da metodologia adotada nas simulações
-    para cada cenário.}
+    \caption{Fluxo conceitual de integração entre calibração de mobilidade,
+    validação e co-simulação SUMO/Veins/OMNeT++ (na versão consolidada da
+    metodologia, a entrada preliminar via Interface de Programação de Aplicações
+    -- \textit{Application Programming Interface}, API -- comercial foi
+    substituída pelos dados oficiais da CET-SP, conforme detalhado na
+    Seção~\ref{subsec:adequacao-rotas}).}
     \fonte{Elaborado pelo autor.}
     \label{fig:metodologia-geral}
 \end{figure}
@@ -27,7 +30,7 @@ interconectados:
 
 \begin{itemize}
 
-    \item \textbf{SUMO (\textit{Simulation of Urban MObility}, v1.20+):}
+    \item \textbf{SUMO (v1.20+):}
     simulador de tráfego microscópico de código aberto encarregado de
     reproduzir a dinâmica espacial e temporal dos veículos na malha viária,
     incluindo acelerações, desacelerações, trocas de faixa e seguimento
@@ -39,11 +42,11 @@ interconectados:
     transmissão e recepção, acesso ao meio na camada MAC e propagação de sinal
     no canal físico.
 
-    \item \textbf{Veins (\textit{Vehicles in Network Simulation}, v5.3.1):}
+    \item \textbf{Veins (v5.3.1):}
     \textit{framework} de co-simulação veicular que acopla o SUMO ao OMNeT++
-    por meio da interface TraCI (\textit{Traffic Control Interface}),
-    garantindo que a movimentação física dos nós reflita em tempo real as
-    posições das interfaces de rádio na rede sem fio.
+    por meio da Interface de Controle de Tráfego (\textit{Traffic Control
+    Interface} -- TraCI), garantindo que a movimentação física dos nós reflita
+    em tempo real as posições das interfaces de rádio na rede sem fio.
 
     \item \textbf{\textit{Pipeline} de automação e calibração em Python:}
     conjunto de rotinas desenvolvidas para automatizar a extração de dados
@@ -58,14 +61,16 @@ interconectados:
 \label{sec:aquisicao-preparacao}
 
 A parametrização e fundamentação das simulações utilizam dados reais de
-contagem volumétrica e velocidades médias operacionais coletados pela
-Companhia de Engenharia de Tráfego de São Paulo (CET-SP), disponibilizados no
-\textit{Relatório de Mobilidade no Sistema Viário Principal} (MSVP
-2019)~\cite{cetsp2019}.
+contagem volumétrica e velocidades médias espaciais coletados pela CET-SP,
+disponibilizados nos relatórios anuais do MSVP (série
+2016--2019)~\cite{cetsp2019}.
 
-Os dados da CET-SP contêm séries temporais de volume veicular classificado por
-sentido de fluxo e velocidades médias horárias registradas em postos fixos de
-monitoramento em vias estruturais da cidade de São Paulo.
+Os dados da CET-SP compreendem séries horárias nos períodos de pico matutino
+($07\text{h}$--$10\text{h}$) e vespertino ($17\text{h}$--$20\text{h}$), com
+contagem classificada por categoria veicular (automóveis, ônibus urbanos, ônibus
+fretados, caminhões, motocicletas e bicicletas) e velocidades médias de percurso
+aferidas por veículos-teste instrumentados em vias estruturais da cidade de São
+Paulo.
 
 
 \subsection{Justificativa da Seleção de Fontes e Adequação das Vias}
@@ -75,31 +80,60 @@ Em etapas preliminares do projeto, avaliou-se o uso de dados de velocidade
 instantânea e histórica provenientes de serviços web comerciais (APIs da
 TomTom). Contudo, observaram-se limitações estruturais de convergência durante
 a etapa de calibração microscópica: nos horários de fluxo livre com alta
-velocidade média, a calibração com dados de API induzia saturação prematura
-dos parâmetros do modelo de Krauss, impedindo que a velocidade simulada
-convergisse para os valores empíricos na fase de validação independente.
+velocidade média, a inferência indireta de demanda via API induzia saturação
+prematura dos parâmetros do modelo de Krauss, impedindo que a velocidade
+simulada convergisse para os valores empíricos na fase de validação
+independente.
 
 Para assegurar consistência metodológica e reprodutibilidade, as rotas e vias
 de estudo foram integralmente readequadas para coincidir com os trechos e
 postos físicos de medição volumétrica do relatório oficial MSVP da CET-SP, nos
 quais a contagem efetiva de veículos por faixa elimina incertezas na estimativa
-de demanda veicular.
+de demanda veicular nas vias principais, reservando-se a série de 2019 para
+calibração e as séries independentes de 2016 e 2017 (bem como horários
+reservados de 2019 na interseção) para validação.
 
 
-\subsection{Processamento Cartográfico e Compilação da Malha}
+\subsection{Processamento Cartográfico e Reparo Topológico da Malha}
 \label{subsec:processamento-cartografico}
 
-A malha viária das áreas de interesse é obtida mediante consultas à
-\textit{Overpass API} do OpenStreetMap (OSM) utilizando coordenadas
-geográficas delimitadas por caixas envolventes (\textit{bounding boxes})
-centralizadas nos pontos de medição da CET-SP.
+A malha viária de cada topologia é extraída via \textit{Overpass API} do
+\textit{OpenStreetMap} (OSM) a partir de caixas envolventes (\textit{bounding boxes})
+com margem de $0{,}4\,\text{km}$ em torno dos trechos monitorados pela CET-SP.
+A ferramenta \texttt{netconvert} do SUMO compila os arquivos OSM em redes
+viárias simuláveis (\texttt{.net.xml}) com remoção de geometrias redundantes,
+detecção de rotatórias e alças e agrupamento de junções próximas (incluindo a
+fusão explícita de nós semafóricos adjacentes na Av. Nove de Julho distantes
+$33\,\text{m}$ entre si).
 
-Rotinas em Python realizam o pré-processamento dos arquivos OSM brutos,
-aplicando correções topológicas na quantidade de faixas, prioridades de
-conversão e geometria de interseções. Em seguida, a ferramenta
-\texttt{netconvert} do SUMO compila os arquivos OSM em redes viárias simuláveis
-(\texttt{.net.xml}), gerando as definições geométricas das faixas e a lógica dos
-planos semafóricos reais atuantes nos cruzamentos monitorados.
+Como os arquivos OSM frequentemente omitem marcações de conversão por faixa
+(\texttt{turn:lanes}) e não contêm os tempos semafóricos reais da CET-SP,
+desenvolveu-se um módulo automatizado de reparo topológico e coordenação em
+Python após a compilação inicial:
+
+\begin{enumerate}
+    \item \textbf{Restauração de faixas de passagem direta:} em junções
+    agrupadas das vias arteriais onde o \texttt{netconvert} restringia o
+    movimento reto a apenas uma faixa, restauraram-se conexões compartilhadas
+    nas faixas da direita ao longo de todo o corredor, restaurando a capacidade
+    real de escoamento;
+
+    \item \textbf{Programação linear de tempos de verde:} como o plano padrão
+    de $90\,\text{s}$ do \texttt{netconvert} dividia o verde igualmente entre
+    todas as aproximações (reduzindo as avenidas principais a $15\%$--$28\%$ do
+    ciclo), aplicou-se otimização linear (\texttt{linprog}) para garantir ao
+    menos $55\%$ de tempo de verde às vias com contagem CET-SP e mínimo de
+    $10\,\text{s}$ às aproximações transversais, preservando a duração do ciclo
+    e das fases de amarelo;
+
+    \item \textbf{Coordenação semafórica e alças de acesso:} nas topologias
+    semaforizadas, geraram-se defasagens de onda verde via ferramenta
+    \texttt{tlsCoordinator.py} do SUMO ponderadas pelo fluxo médio de
+    calibração; na Via Expressa (Av. 23 de Maio), identificaram-se as alças de
+    entrada e saída entre o ponto de contagem e as extremidades do corredor para
+    distribuir os volumes proporcionalmente ao número de faixas (limitados a
+    $1800\,\text{veíc./h/faixa}$).
+\end{enumerate}
 
 
 \section{Caracterização Geográfica das Vias e Topologias de Estudo}
@@ -183,18 +217,18 @@ extensões viárias, sentidos de tráfego e postos de medição utilizados.
         \hline
         \textbf{Via / Corredor} &
         Av. Nove de Julho &
-        Av. Antônio J. M. Andrade \\
+        Av. São Gabriel \\
         \textbf{Sentidos e Trecho} &
         \textbf{Centro:} Av. Cidade Jardim $\to$ Av. São Gabriel \newline
         \textbf{Bairro:} Av. São Gabriel $\to$ Av. Cidade Jardim &
-        \textbf{Centro:} Av. Antônio J. M. Andrade $\to$ 9 de Julho \newline
-        \textbf{Bairro:} 9 de Julho $\to$ Av. Antônio J. M. Andrade \\
+        \textbf{Centro:} Av. Antônio J. M. Andrade $\to$ Av. Nove de Julho \newline
+        \textbf{Bairro:} Av. Nove de Julho $\to$ Av. Antônio J. M. Andrade \\
         \textbf{Ponto de Contagem} &
         Av. Nove de Julho (R. Manuel Guedes -- R. Emanuel Kant) &
-        Sem contagem direta MSVP (inferido via velocidade) \\
+        Sem contagem direta MSVP (inferido via bisseção de velocidade) \\
         \textbf{Extensão Total} &
         $1351\,\text{m}$ &
-        $907\,\text{m}$ \\
+        $907\,\text{m}$ (Centro) / $902\,\text{m}$ (Bairro) \\
         \textbf{Tipo de Demanda} &
         Observada (CET-SP, MSVP 2019) &
         Inferida por velocidade \\
@@ -206,11 +240,11 @@ extensões viárias, sentidos de tráfego e postos de medição utilizados.
         \hline
     \end{tabular}%
     }
-    \fonte{Elaborado pelo autor com base em dados da CET-SP~\cite{cetsp2019} e OpenStreetMap.}
+    \fonte{Elaborado pelo autor com base em dados da CET-SP~\cite{cetsp2019} e do OSM.}
 \end{table}
 
 
-\section{Calibração Microscópica do Modelo de Krauss}
+\section{Calibração Microscópica do Modelo e Inferência de Demanda}
 \label{sec:calibracao-microscopica}
 
 Para que a mobilidade dos nós na simulação de rede reflita fielmente o
@@ -219,70 +253,65 @@ seguimento veicular de Krauss (\textit{Krauss car-following model}) foram
 calibrados a partir das curvas empíricas da CET-SP, adaptando o procedimento
 proposto por Khaleghian et al.~\cite{khaleghian2023}.
 
-O processo de calibração divide-se em duas etapas consecutivas: a busca
-logarítmica por bisseção no fluxo de inserção e a otimização bayesiana dos
-parâmetros de seguimento via estimador TPE.
+O processo de calibração articula duas frentes complementares: a inferência de
+demanda por busca logarítmica por bisseção nas vias transversais sem contagem
+volumétrica e a otimização bayesiana dos parâmetros de seguimento via estimador
+TPE sobre as rotas com contagem empírica.
 
 
-\subsection{Etapa 1: Busca Logarítmica por Bisseção no Fluxo de Inserção}
+\subsection{Etapa 1: Inferência de Fluxo por Bisseção Logarítmica}
 \label{subsec:bissecao-fluxo}
 
-A primeira etapa determina a capacidade viária prática ($C_{\text{prática}}$)
-e o fluxo máximo admissível de inserção de veículos (\texttt{vehsPerHour} ou
-período entre inserções) sem provocar congestionamentos artificiais causados por
-gargalos de borda na entrada da malha.
+Nas rotas dotadas de posto de contagem MSVP (Av. 23 de Maio, Rua da Consolação
+e Av. Nove de Julho), a demanda horária injetada corresponde diretamente ao
+volume medido pela CET-SP convertido em PCE. Contudo, na
+via transversal da Interseção Semaforizada (Av. São Gabriel), o relatório MSVP
+fornece séries históricas de velocidade média operacional, mas não dispõe de
+contagem volumétrica direta.
 
-Para cada topologia $T \in \{\textit{highway}, \textit{urbanroad}, \textit{intersection}\}$,
-estabelece-se um intervalo de busca inicial com limite inferior $f_{\min} = 100\,\text{veíc./h}$
-e limite superior $f_{\max} = 5000\,\text{veíc./h}$. A cada iteração $k$, o ponto
-médio logarítmico é calculado conforme a Equação~\ref{eq:log-bisection}:
+Para estimar o fluxo concorrente realista dessa via transversal sem distorcer a
+calibração, aplica-se uma busca logarítmica por bisseção contra a velocidade
+média empírica da CET-SP ($v_{\mathrm{target}}$), mantendo as rotas principais
+fixas em seus fluxos observados. O intervalo inicial varia de
+$f_{\min} = 50\,\text{veíc./h}$ até o limite superior de capacidade geométrica
+$f_{\max} = 2000 \cdot N_{\mathrm{lanes,min}}\,\text{veíc./h}$ (sendo
+$N_{\mathrm{lanes,min}}$ o número de faixas no gargalo da rota). A cada
+iteração, avalia-se a média geométrica logarítmica:
 
 \begin{equation}
-    \log(f_{\mathrm{mid}})
+    f_{\mathrm{mid}}
     =
-    \frac{\log(f_{\min}) + \log(f_{\max})}{2}
+    \operatorname{round}\!\left(\sqrt{f_{\min} \cdot f_{\max}}\right)
     \label{eq:log-bisection}
 \end{equation}
 
-Em seguida, executa-se a simulação no SUMO por um período de
-$T_{\mathrm{sim}} = 3600\,\text{s}$ com o fluxo $f_{\mathrm{mid}}$, mensurando-se
-o número de veículos carregados na rede ($N_{\mathrm{loaded}}$) e o número de
-veículos efetivamente inseridos ($N_{\mathrm{inserted}}$).
-
-A razão de inserção é avaliada conforme a Equação~\ref{eq:razao-insercao}:
-
-\begin{equation}
-    R_{\mathrm{ins}}
-    =
-    \frac{N_{\mathrm{inserted}}}{N_{\mathrm{loaded}}}
-    \label{eq:razao-insercao}
-\end{equation}
-
-Caso ocorra retenção na borda com $R_{\mathrm{ins}} < 0{,}95$ (indicativo de
-saturação da via), atualiza-se $f_{\max} = f_{\mathrm{mid}}$; caso contrário,
-faz-se $f_{\min} = f_{\mathrm{mid}}$. O algoritmo encerra quando a condição
-de tolerância relativa for atingida:
-
-\begin{equation}
-    \frac{f_{\max} - f_{\min}}{f_{\min}} < 0{,}01
-    \label{eq:tolerancia-bissecao}
-\end{equation}
-
-Esse critério assegura uma estimativa precisa da capacidade viária máxima
-suportável pelo modelo microscópico com tolerância inferior a $1\%$.
+executando-se uma simulação SUMO de $T_{\mathrm{sim}} = 3600\,\text{s}$ (com
+janela de aquecimento descartada de $600\,\text{s}$). Como a velocidade média
+simulada ($v_{\mathrm{sim}}$) decresce monotonicamente com o fluxo, atualiza-se
+$f_{\min} = f_{\mathrm{mid}}$ caso $v_{\mathrm{sim}} > v_{\mathrm{target}}$, ou
+$f_{\max} = f_{\mathrm{mid}}$ caso contrário. A busca encerra quando o erro de
+velocidade atinge a tolerância $|v_{\mathrm{sim}} - v_{\mathrm{target}}| \leq
+1{,}0\,\text{km/h}$ ou após o limite de $12$ iterações (ou intervalo inferior a
+$10\,\text{veíc./h}$). O procedimento é executado inicialmente com o perfil
+padrão do SUMO e refinado após a otimização dos parâmetros de Krauss.
 
 
 \subsection{Etapa 2: Otimização Bayesiana via TPE e Optuna}
 \label{subsec:optuna-tpe}
 
-Definida a capacidade prática, calibram-se os parâmetros de comportamento do
-condutor no modelo de Krauss utilizando o estimador de densidade por árvores de
-Parzen (\textit{Tree-structured Parzen Estimator} -- TPE) implementado na
-biblioteca Optuna~\cite{akiba2019}.
+Definidos os fluxos por horário, calibram-se os sete parâmetros microscópicos
+do modelo de Krauss utilizando o estimador TPE implementado na biblioteca
+Optuna~\cite{akiba2019} (semente fixa igual a $1$).
 
-Para cada topologia viária, realizam-se $N_{\mathrm{trials}} = 100$ avaliações
-no espaço de busca contínuo dos 7 parâmetros microscópicos de Krauss descritos
-na Tabela~\ref{tab:espaco-busca-krauss}.
+Para cada topologia viária, adota-se um orçamento máximo de
+$N_{\mathrm{trials}} = 40$ avaliações, iniciando com $12$ tentativas aleatórias
+de exploração (\textit{startup trials}, sendo a primeira enfileirada com o
+perfil padrão do SUMO) e critério de parada antecipada por estagnação após $10$
+avaliações consecutivas sem melhora ou ao atingir Raiz do Erro Quadrático Médio
+Relativo (\textit{Relative Root Mean Square Error} -- RRMSE) $\leq 10{,}0\%$. Cada avaliação executa os cenários horários de
+calibração de 2019 ($3600\,\text{s}$ totais, descartando $600\,\text{s}$ de
+aquecimento) sobre o espaço de busca contínuo descrito na
+Tabela~\ref{tab:espaco-busca-krauss}.
 
 
 \begin{table}[htbp]
@@ -312,8 +341,8 @@ na Tabela~\ref{tab:espaco-busca-krauss}.
 \subsection{Formulação da Função Objetivo e Métricas de Validação}
 \label{subsec:funcao-objetivo-metricas}
 
-A função objetivo do processo de calibração minimiza a raiz do erro quadrático
-médio (\textit{Root Mean Square Error} -- RMSE) entre a velocidade média
+A função objetivo do processo de calibração minimiza a Raiz do Erro Quadrático
+Médio (\textit{Root Mean Square Error} -- RMSE) entre a velocidade média
 simulada e a velocidade alvo observada pela CET-SP:
 
 \begin{equation}
@@ -336,9 +365,8 @@ $N$ representa o total de pares observados (rotas $\times$ janelas de demanda),
 $v_{\mathrm{sim},i}$ é a velocidade média simulada ($\text{km/h}$) e
 $v_{\mathrm{target},i}$ é a velocidade medida pela CET-SP ($\text{km/h}$).
 
-O critério de aceitação estatística para a validação da calibração adota a raiz
-do erro quadrático médio relativo (\textit{Relative} RMSE -- RRMSE), definida
-pela Equação~\ref{eq:rrmse}:
+O critério de aceitação estatística para a validação da calibração adota o
+RRMSE, definido pela Equação~\ref{eq:rrmse}:
 
 \begin{equation}
     \mathrm{RRMSE}
@@ -355,7 +383,8 @@ pela Equação~\ref{eq:rrmse}:
 
 adotando-se o limiar de aceitação $\mathrm{RRMSE} \leq 25{,}0\%$.
 
-Adicionalmente, calculam-se o Erro Médio Absoluto (MAE) e o Viés Médio (MBE):
+Adicionalmente, calculam-se o Erro Médio Absoluto (\textit{Mean Absolute Error}
+-- MAE) e o Viés Médio (\textit{Mean Bias Error} -- MBE):
 
 \begin{align}
     \mathrm{MAE} &= \frac{1}{N} \sum_{i=1}^{N} \left| v_{\mathrm{sim},i} - v_{\mathrm{target},i} \right| \label{eq:mae} \\
@@ -373,12 +402,12 @@ desempenho no teste de validação.
 
 \begin{table}[htbp]
     \centering
-    \caption{Valores ótimos calibrados para o modelo de Krauss e métrica de validação por topologia.}
+    \caption{Valores ótimos calibrados para o modelo de Krauss e métricas de ajuste e validação por topologia (média de 3 sementes).}
     \label{tab:parametros-calibrados-krauss}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{lccc}
         \hline
-        \textbf{Parâmetro Calibrado} &
+        \textbf{Parâmetro / Métrica} &
         \textbf{Via Expressa (23 de Maio)} &
         \textbf{Via Arterial Urbana (Consolação)} &
         \textbf{Interseção Semaforizada (9 de Julho)} \\
@@ -391,43 +420,50 @@ desempenho no teste de validação.
         \texttt{speedFactor} & $0{,}72$ & $0{,}93$ & $0{,}57$ \\
         \texttt{speedDev} & $0{,}19$ & $0{,}27$ & $0{,}20$ \\
         \hline
-        \textbf{RRMSE de validação (\%)} & \textbf{22,6\%} & \textbf{57,9\%} & \textbf{72,4\%} \\
+        \textit{Trials} Optuna executados & $40$ & $40$ & $36$ (estagnação) \\
+        Calibração 2019 -- RMSE / RRMSE & $8{,}58\,\text{km/h}$ ($23{,}3\%$, $n=12$) & $8{,}99\,\text{km/h}$ ($54{,}2\%$, $n=12$) & $5{,}73\,\text{km/h}$ ($50{,}8\%$, $n=8$) \\
+        Calibração 2019 -- MAE / MBE & $7{,}30$ / $+0{,}17\,\text{km/h}$ & $8{,}06$ / $+0{,}50\,\text{km/h}$ & $4{,}45$ / $-3{,}12\,\text{km/h}$ \\
+        Conjunto de validação independente & Série 2016 ($n=12$) & Série 2017 ($n=12$) & \textit{Holdout} 2019 h08/h18 ($n=4$) \\
+        Validação -- RMSE / MAE / MBE & $8{,}23$ / $6{,}96$ / $+0{,}08\,\text{km/h}$ & $10{,}62$ / $9{,}10$ / $-5{,}02\,\text{km/h}$ & $5{,}99$ / $5{,}43$ / $+2{,}25\,\text{km/h}$ \\
+        \textbf{Validação -- RRMSE (\%)} & \textbf{22,6\% (Aprovada)} & \textbf{57,9\% (Limitada)} & \textbf{72,4\% (Limitada)} \\
         \hline
     \end{tabular}%
     }
     \fonte{Elaborado pelo autor.}
 \end{table}
 
-Na Via Expressa (Av. 23 de Maio), a convergência atingiu $\mathrm{RRMSE} = 22{,}6\%$,
-atendendo plenamente ao critério de validação ($\mathrm{RRMSE} \leq 25\%$). Nas
+Na Via Expressa (Av. 23 de Maio), a convergência atingiu $\mathrm{RRMSE} = 22{,}6\%$
+($\mathrm{MAE} = 6{,}96\,\text{km/h}$ e viés praticamente nulo de
+$+0{,}08\,\text{km/h}$) sobre a série independente de 2016, atendendo plenamente
+ao critério de validação ($\mathrm{RRMSE} \leq 25\%$). Na via transversal
+Av. São Gabriel (demanda inferida por bisseção), o ajuste de velocidade atingiu
+$\mathrm{RMSE} = 1{,}77\,\text{km/h}$ ($\mathrm{RRMSE} = 9{,}7\%$, $n=12$). Nas
 topologias semaforizadas (\textit{Urbanroad} e \textit{Intersection}), embora
-o erro absoluto médio permaneça baixo em condições normais, o índice RRMSE
-relativo supera o limite devido ao fenômeno urbano de retenção por fila de
-bloqueio (\textit{spillback}) característico dos horários de pico vespertinos
-da CET-SP, em que veículos permanecem parados em fila independentemente dos
-parâmetros intrínsecos de aceleração e tempo de reação dos condutores.
-Ressalta-se que essa limitação não compromete a validade comparativa dos
-experimentos de rede V2X, uma vez que a campanha subsequente varre
-sistematicamente toda a faixa de demandas do HCM (LOS A a F) e aplica análises
-pareadas sobre traços de mobilidade idênticos para os quatro protocolos
-avaliados.
+o erro absoluto médio permaneça moderado ($5{,}4$ a $9{,}1\,\text{km/h}$), o
+índice RRMSE relativo supera o limite em razão da retenção por fila de bloqueio
+externa (\textit{spillback}) originada a jusante fora da caixa envolvente
+simulada nos horários de pico da CET-SP, em que veículos permanecem parados em
+fila independentemente dos parâmetros intrínsecos de aceleração e tempo de
+reação dos condutores. Ressalta-se que essa limitação estrutural não compromete
+a validade comparativa dos experimentos de rede V2X, uma vez que a campanha
+subsequente varre sistematicamente toda a faixa de demandas do HCM (LOS A a F)
+e aplica análises pareadas sobre traços de mobilidade idênticos para os quatro
+protocolos avaliados.
 
 
-\section{Configuração de Demanda de Tráfego e Níveis de Serviço (HCM)}
+\section{Configuração de Demanda de Tráfego e Níveis de Serviço}
 \label{sec:demanda-hcm}
 
 Para avaliar o comportamento da rede sem fio sob diferentes densidades
-veiculares, a demanda de tráfego foi categorizada conforme os seis Níveis de
-Serviço (\textit{Levels of Service} -- LOS de A até F) preconizados pelo
-\textit{Highway Capacity Manual} (HCM)~\cite{trb2016}.
+veiculares, a demanda de tráfego foi categorizada conforme os seis níveis LOS
+(de A até F) preconizados pelo HCM~\cite{trb2016}.
 
 
-\subsection{Conversão da Demanda em Carro Equivalente (PCE)}
+\subsection{Conversão da Demanda em PCE}
 \label{subsec:pce}
 
 A composição veicular mista registrada pela CET-SP (automóveis, ônibus,
-caminhões e motocicletas) é convertida para a unidade de Carro Padrão
-Equivalente (\textit{Passenger Car Equivalent} -- PCE) pela
+caminhões e motocicletas) é convertida para a unidade PCE pela
 Equação~\ref{eq:pce}:
 
 \begin{equation}
@@ -456,7 +492,8 @@ HCM para cada tipologia viária:
 \begin{enumerate}
 
     \item \textbf{Via Expressa (\textit{Highway}):} regida pela densidade
-    veicular $D$ (em $\text{pce/km/faixa}$):
+    veicular $D$ (em $\text{pce/km/faixa}$), com fronteiras A--F em
+    $\{7,\, 11,\, 16,\, 22,\, 28\}$:
     \begin{equation}
         D = \frac{V}{v \cdot N_{\mathrm{lanes}}}
         \label{eq:hcm-highway}
@@ -466,17 +503,20 @@ HCM para cada tipologia viária:
     faixas de rolamento;
 
     \item \textbf{Via Arterial Urbana (\textit{Urbanroad}):} regida pela
-    razão de velocidade operacional em relação ao fluxo livre:
+    razão de velocidade operacional em relação ao fluxo livre, com fronteiras
+    A--F em $\{0{,}80;\, 0{,}67;\, 0{,}50;\, 0{,}40;\, 0{,}30\}$:
     \begin{equation}
         \mathrm{SpeedRate} = \frac{\bar{v}}{v_{\mathrm{FFS}}}
         \label{eq:hcm-urbanroad}
     \end{equation}
     em que $\bar{v}$ é a velocidade média medida no percurso e $v_{\mathrm{FFS}}$
-    é a velocidade de fluxo livre da via;
+    é a velocidade de fluxo livre efetiva da via (limite regulamentar
+    multiplicado por \texttt{speedFactor});
 
     \item \textbf{Interseção Semaforizada (\textit{Intersection}):} regida pelo
     atraso médio de controle por veículo ($\mathrm{ControlDelay}$, em
-    $\text{s/veículo}$):
+    $\text{s/veículo}$), com fronteiras A--F definidas em
+    $\{10,\, 20,\, 35,\, 55,\, 80\}\,\text{s}$:
     \begin{equation}
         \mathrm{ControlDelay} = \frac{\text{timeLoss} + \text{departDelay}}{\text{signalCount}}
         \label{eq:hcm-intersection}
@@ -487,34 +527,119 @@ HCM para cada tipologia viária:
 
 \end{enumerate}
 
-A partir dessas definições, a ferramenta \texttt{duarouter} do SUMO gera os
-arquivos de rotas dinâmicas calibradas (\texttt{.rou.xml}) para cada nível de
-serviço de A a F.
+Adicionalmente, quando a fila de inserção na borda excede os limiares de
+aceitação ($90\,\text{s}$ de atraso máximo de partida ou $1\%$ de veículos
+retidos ao término da simulação), o regime é automaticamente classificado como
+LOS F ($v/c > 1$). A partir da varredura de multiplicadores de $0{,}1\times$ a
+$1{,}5\times$ o fluxo médio da CET-SP de 2019, selecionaram-se os 14 cenários
+representativos consolidados na Tabela~\ref{tab:regimes-demanda-hcm}, cujos
+fluxos são compilados em rotas estocásticas (\texttt{.rou.xml}) para os
+experimentos V2X.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Matriz dos 14 regimes de demanda calibrados por topologia e nível LOS do HCM.}
+    \label{tab:regimes-demanda-hcm}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lccccc}
+        \hline
+        \textbf{Topologia} &
+        \textbf{Cenário} &
+        \textbf{LOS (HCM)} &
+        \textbf{Fator CET-SP 2019} &
+        \textbf{Fluxo/Faixa (veíc./h)} &
+        \textbf{Fluxo Total (veíc./h)} \\
+        \hline
+        Via Expressa (\textit{Highway}) & \texttt{s015} & A & $0{,}15\times$ & $216{,}1$ & $2161$ \\
+        Via Expressa (\textit{Highway}) & \texttt{s030} & B & $0{,}30\times$ & $432{,}4$ & $4324$ \\
+        Via Expressa (\textit{Highway}) & \texttt{s040} & C & $0{,}40\times$ & $576{,}5$ & $5765$ \\
+        Via Expressa (\textit{Highway}) & \texttt{s055} & D & $0{,}55\times$ & $792{,}7$ & $7927$ \\
+        Via Expressa (\textit{Highway}) & \texttt{s075} & E & $0{,}75\times$ & $1080{,}9$ & $10\,809$ \\
+        Via Expressa (\textit{Highway}) & \texttt{s100} & F & $1{,}00\times$ & $1441{,}2$ & $14\,412$ \\
+        \hline
+        Via Arterial Urbana (\textit{Urbanroad}) & \texttt{s045} & C & $0{,}45\times$ & $251{,}0$ & $2008$ \\
+        Via Arterial Urbana (\textit{Urbanroad}) & \texttt{s095} & D & $0{,}95\times$ & $530{,}0$ & $4240$ \\
+        Via Arterial Urbana (\textit{Urbanroad}) & \texttt{s100} & E & $1{,}00\times$ & $557{,}9$ & $4463$ \\
+        Via Arterial Urbana (\textit{Urbanroad}) & \texttt{s120} & F & $1{,}20\times$ & $669{,}5$ & $5356$ \\
+        \hline
+        Interseção Semaforizada (\textit{Intersection}) & \texttt{s020} & A & $0{,}20\times$ & $66{,}4$ & $730$ \\
+        Interseção Semaforizada (\textit{Intersection}) & \texttt{s050} & B & $0{,}50\times$ & $165{,}8$ & $1824$ \\
+        Interseção Semaforizada (\textit{Intersection}) & \texttt{s070} & C & $0{,}70\times$ & $232{,}2$ & $2554$ \\
+        Interseção Semaforizada (\textit{Intersection}) & \texttt{s100} & F & $1{,}00\times$ & $331{,}7$ & $3649$ \\
+        \hline
+    \end{tabular}%
+    }
+    \fonte{Elaborado pelo autor a partir dos dados da CET-SP~\cite{cetsp2019} e critérios do HCM~\cite{trb2016}.}
+\end{table}
 
 
-\section{Benchmark Criptográfico em Hardware Embarcado Real}
+\section{Arquitetura Criptográfica FF1 e Benchmark em Hardware Embarcado}
 \label{sec:benchmark-hardware}
 
-Para assegurar fidelidade temporal na modelagem da Unidade de Bordo (OBU,
-\textit{On-Board Unit}), os custos computacionais de assinatura, cifragem,
-verificação e decifração não foram obtidos por modelos analíticos teóricos,
-mas sim mensurados empiricamente em uma plataforma embarcada real representativa.
+Para assegurar fidelidade temporal na modelagem da OBU, os custos
+computacionais de assinatura, cifragem, verificação e decifração foram
+integrados a partir de medições empíricas em hardware embarcado real sobre o
+módulo criptográfico completo desenvolvido em C++.
+
+
+\subsection{Codificação de Campos da CAM e \textit{Cycle-Walking}}
+\label{subsec:cam-field-cipher}
+
+Nos esquemas protegidos (FF1-AES, FF1-LEA e FF1-SPECK), a proteção de
+confidencialidade seletiva incide sobre cinco elementos sensíveis definidos no
+dicionário de dados comum ETSI TS 102 894-2: identificador de estação
+(\texttt{stationId}, domínio $[0,\, 2^{32}-1]$), latitude
+($1\,800\,000\,002$ estados em décimos de micrograu), longitude
+($3\,600\,000\,002$ estados), velocidade instantânea ($16\,384$ estados em
+$0{,}01\,\text{m/s}$) e rumo (\texttt{heading}, $3\,602$ estados em décimos de
+grau).
+
+Essa tupla é empacotada de forma bijetiva em um único inteiro de base mista
+pertencente ao domínio válido $\mathcal{D} = [0,\, |\mathcal{D}|)$, de
+cardinalidade total $|\mathcal{D}| \approx 1{,}642 \times 10^{36} < 2^{121}$,
+convertido para uma cadeia de $121$ dígitos binários ($\text{radix} = 2$). O
+algoritmo FF1~\cite{dworkin2016} opera sobre esse domínio utilizando o campo
+público \texttt{generationDeltaTime} ($2\,\text{bytes}$, transmitido em claro no
+cabeçalho CAM) como parâmetro \textit{tweak}, assegurando variabilidade
+semântica dos textos cifrados entre mensagens sucessivas sem transmitir vetores
+de inicialização extras.
+
+Como o modo FF1 gera uma permutação pseudoaleatória sobre $[0,\, 2^{121})$, um
+eventual resultado igual ou superior a $|\mathcal{D}|$ é submetido à técnica de
+caminhada cíclica (\textit{cycle-walking}), reaplicando a função FF1 até que o
+valor retorne ao domínio válido $\mathcal{D}$. Dessa forma, os campos cifrados
+permanecem estritamente dentro das faixas válidas especificadas pela ETSI,
+preservando a interoperabilidade sintática e mantendo $0\,\text{bits}$ de
+sobrecusto de rede. Pela razão entre os tamanhos dos espaços, o número teórico
+esperado de invocações por mensagem é
+$\mathbb{E}[N_{\mathrm{FF1}}] = 2^{121} / |\mathcal{D}| \approx 1{,}619$, em
+estreita concordância com os valores médios aferidos em bancada ($1{,}61$ a
+$1{,}63$ chamadas).
 
 
 \subsection{Ambiente Experimental Embarcado}
 \label{subsec:ambiente-embarcado}
 
-Os testes foram executados em uma placa Raspberry Pi 3 Model B Rev 1.2 dotada
-do SoC Broadcom BCM2837 (processador Quad-Core ARM Cortex-A53 a $1{,}2\,\text{GHz}$,
-$1\,\text{GB}$ de memória RAM LPDDR2), cuja arquitetura e capacidade de cálculo
-são representativas das restrições térmicas e de processamento de unidades de
-bordo (OBUs) automotivas baseadas em processadores ARM de baixa potência.
+Os testes de desempenho foram executados em uma placa Raspberry Pi 3 Model B
+Rev 1.2 equipada com \textit{System-on-Chip} (SoC) Broadcom BCM2837 (processador
+Quad-Core ARM Cortex-A53 operando em modo \texttt{aarch64} de 64 bits com
+governador de frequência em \texttt{performance} a $1{,}2\,\text{GHz}$,
+$1\,\text{GB}$ de memória \textit{Random Access Memory} -- RAM -- LPDDR2,
+kernel Linux 6.1.21 e biblioteca OpenSSL 1.1.1w), cuja arquitetura é
+representativa das restrições térmicas e de processamento de OBUs automotivas
+embarcadas de baixo consumo.
 
-Desenvolveu-se um módulo de teste em C++ contendo as implementações das cifras
-de bloco e do modo FF1 (\texttt{Aes128.cc}, \texttt{Lea128.cc},
-\texttt{Speck128.cc} e \texttt{Ff1.cc}), além de rotinas de curva elíptica
-ECDSA NIST P-256. Foram realizadas $10\,000$ iterações consecutivas de
-cifragem e decifração sobre mensagens CAM padronizadas ETSI de $200\,\text{bytes}$.
+O módulo de avaliação em C++ (\texttt{Aes128.cc}, \texttt{Lea128.cc},
+\texttt{Speck128.cc}, \texttt{Ff1.cc} e \texttt{CamFieldCipher.cc}) valida
+previamente a conformidade frente a vetores de teste oficiais (\textit{Federal
+Information Processing Standard} -- FIPS -- 197 para AES-128, \textit{Korea
+Internet \& Security Agency} -- KISA -- para LEA-128, família ARX para
+SPECK-128/128 e amostras de referência NIST SP 800-38G para FF1) e executa $10$
+baterias independentes de $10\,000$ iterações consecutivas de
+cifragem/decifração FF1 e assinatura/verificação ECDSA NIST P-256 sobre
+envelopes padronizados de $200\,\text{bytes}$. Para mitigar ruído de escalonamento do sistema operacional,
+cada métrica utiliza a mediana por operação combinada à execução mediana entre
+as $10$ baterias.
 
 
 \subsection{Resultados do Benchmark de Processamento}
@@ -538,7 +663,7 @@ execução aferidos e integrados aos simuladores de rede.
         \textbf{FF1-SPECK} \\
         \hline
         Cifra de bloco base & -- & AES-128 & LEA-128 & SPECK-128/128 \\
-        Padrão / Especificação & -- & FIPS 197 & KS X 3246 / ISO 29192-2 & Família ARX (NSA) \\
+        Padrão / Especificação & -- & FIPS 197 & KS X 3246 / ISO/IEC 29192-2 & Família ARX (NSA) \\
         Assinatura ECDSA P-256 ($\mu\text{s}$) & $234{,}06$ & $234{,}06$ & $234{,}06$ & $234{,}06$ \\
         Custo por chamada FF1 Cifra ($\mu\text{s}$) & $0{,}00$ & $62{,}66$ & $53{,}16$ & $52{,}08$ \\
         Custo por chamada FF1 Decifra ($\mu\text{s}$) & $0{,}00$ & $62{,}92$ & $53{,}75$ & $52{,}60$ \\
@@ -547,8 +672,8 @@ execução aferidos e integrados aos simuladores de rede.
         Custo FF1 total Decifração ($\mu\text{s}$) & $0{,}00$ & $101{,}36$ & $87{,}41$ & $85{,}58$ \\
         Verificação ECDSA P-256 ($\mu\text{s}$) & $621{,}09$ & $621{,}09$ & $621{,}09$ & $621{,}09$ \\
         \hline
-        \textbf{Atraso Total Transmissão TX ($\mu\text{s}$)} & \textbf{234,06} & \textbf{335,00} & \textbf{320,51} & \textbf{318,80} \\
-        \textbf{Atraso Total Recepção RX ($\mu\text{s}$)} & \textbf{621,09} & \textbf{722,45} & \textbf{708,50} & \textbf{706,67} \\
+        \textbf{Atraso Total de Transmissão -- TX ($\mu\text{s}$)} & \textbf{234,06} & \textbf{335,00} & \textbf{320,51} & \textbf{318,80} \\
+        \textbf{Atraso Total de Recepção -- RX ($\mu\text{s}$)} & \textbf{621,09} & \textbf{722,45} & \textbf{708,50} & \textbf{706,67} \\
         \textbf{Custo Computacional Total ($\mu\text{s}$)} & \textbf{855,15} & \textbf{1057,45} & \textbf{1029,01} & \textbf{1025,47} \\
         \hline
         Sobrecusto relativo frente ao \textit{baseline} & $0{,}00\%$ & $+23{,}66\%$ & $+20{,}33\%$ & $+19{,}92\%$ \\
@@ -574,7 +699,7 @@ Tabela~\ref{tab:parametros-rede-veins}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Parâmetros de configuração da pilha de rede e canal físico no OMNeT++/Veins.}
+    \caption[Configuração da pilha de rede e canal físico no OMNeT++/Veins]{Parâmetros de configuração da pilha de rede e canal físico no OMNeT++/Veins.}
     \label{tab:parametros-rede-veins}
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{lp{9.5cm}}
@@ -583,7 +708,7 @@ Tabela~\ref{tab:parametros-rede-veins}.
         \textbf{Configuração / Valor Adotado} \\
         \hline
         Frequência central & $5{,}89\,\text{GHz}$ ($5{,}89 \times 10^9\,\text{Hz}$) \\
-        Taxa de transmissão de dados & $6\,\text{Mbps}$ (modulação QPSK com codificação convolucional) \\
+        Taxa de transmissão de dados & $6\,\text{Mbps}$ (modulação \textit{Quadrature Phase-Shift Keying} -- QPSK -- com codificação convolucional) \\
         Potência de transmissão & $20\,\text{mW}$ ($13\,\text{dBm}$) \\
         Sensibilidade do receptor & $-89\,\text{dBm}$ \\
         Piso de ruído térmico (\textit{Noise Floor}) & $-98\,\text{dBm}$ \\
@@ -591,14 +716,15 @@ Tabela~\ref{tab:parametros-rede-veins}.
         Desvanecimento multipercurso & Nakagami-$m$ dependente da distância~\cite{eckhoff2012}: $m=1{,}5$ para $d < 80\,\text{m}$ (visada direta -- \textit{Line-of-Sight}); $m=0{,}75$ para $d \geq 80\,\text{m}$ (não visada -- \textit{Non-Line-of-Sight}) \\
         Padrão de radiação de antena & Antena monopolo instalada no teto do veículo com diagrama azimutal empírico de 72 amostras e ganho de $-2{,}354\,\text{dBi}$ a $-0{,}888\,\text{dBi}$~\cite{brummer2016} \\
         Camada MAC & IEEE 802.11p / WAVE (\texttt{Mac1609\_4}) com cabeçalho de enlace de $256\,\text{bits}$ \\
-        Mensagem CAM (ETSI EN 302 637-2) & Carga útil de $156\,\text{bytes}$ + cabeçalho GeoNetworking/BTP de $44\,\text{bytes}$ ($200\,\text{bytes}$ total); taxa dinâmica de geração entre $1\,\text{Hz}$ e $10\,\text{Hz}$ \\
+        Mensagem CAM (ETSI EN 302 637-2) & Base assinada de $200\,\text{bytes}$ ($44\,\text{bytes}$ GeoNetworking/BTP + $156\,\text{bytes}$ carga útil com resumo de certificado); acréscimo dinâmico de $158\,\text{bytes}$ (\textit{Low-Frequency Container}) a cada $0{,}5\,\text{s}$ e $98\,\text{bytes}$ (certificado completo) a cada $1{,}0\,\text{s}$ ou novo vizinho~\cite{molinamasegosa2020} \\
+        Disparo adaptativo e DCC & Janela entre $1\,\text{Hz}$ ($0{,}1\,\text{s}$) e $10\,\text{Hz}$ ($1{,}0\,\text{s}$) conforme $\Delta p > 4\,\text{m}$, $\Delta\theta > 4^\circ$ ou $\Delta v > 0{,}5\,\text{m/s}$; modulação linear DCC entre $\mathrm{CBR}=30\%$ e $60\%$ \\
         Protocolos avaliados & \textit{Baseline}, FF1-AES, FF1-LEA, FF1-SPECK (todos com preservação exata do tamanho) \\
         Janela temporal por execução & Aquecimento (\textit{Warm-up}): $300\,\text{s}$; Medição útil: $200\,\text{s}$; Duração total: $500\,\text{s}$ \\
         Repetições estocásticas & 10 sementes pseudoaleatórias independentes ($0$ a $9$) por cenário \\
         \hline
     \end{tabular}%
     }
-    \fonte{Elaborado pelo autor com base em~\cite{eckhoff2012,brummer2016}.}
+    \fonte{Elaborado pelo autor com base em~\cite{eckhoff2012,brummer2016,molinamasegosa2020}.}
 \end{table}
 
 
@@ -613,9 +739,9 @@ modelo rigoroso de acoplamento temporal e de processamento interno nos veículos
 \label{subsec:dessincronizacao-estocastica}
 
 Para viabilizar a execução paralela de 560 simulações completas, utilizou-se
-um \textit{daemon} de controle (\texttt{veins\_launchd}) operando na porta TCP
-9999, que gerencia instâncias isoladas do SUMO vinculadas a $W=6$ processos
-trabalhadores (\textit{workers}) paralelos via \texttt{ThreadPoolExecutor}. O
+um \textit{daemon} de controle (\texttt{veins\_launchd}) operando na porta
+\textit{Transmission Control Protocol} (TCP) 9999, que gerencia instâncias
+isoladas do SUMO vinculadas a $W=6$ processos trabalhadores (\textit{workers}) paralelos via \texttt{ThreadPoolExecutor}. O
 passo de sincronização entre o SUMO e o OMNeT++ é fixado em
 $\Delta t_{\mathrm{TraCI}} = 0{,}1\,\text{s}$.
 
@@ -635,22 +761,21 @@ com $\Delta t_{\mathrm{check}} = 100\,\text{ms}$, eliminando o sincronismo
 artificial e reproduzindo a estocasticidade de nós veiculares assíncronos.
 
 
-\subsection{Modelagem da Fila de Processamento da OBU (Fila FIFO G/D/1)}
+\subsection{Modelagem da Fila de Processamento da OBU (Disciplina FIFO G/D/1)}
 \label{subsec:fila-obu}
 
-A Unidade de Bordo (OBU) de cada veículo é modelada como um servidor de fila
-única do tipo FIFO (\textit{First-In, First-Out}) com disciplina G/D/1, cujo
-núcleo computacional é compartilhado de forma concorrente entre tarefas de
-transmissão e recepção:
+A OBU de cada veículo é modelada como um servidor de fila única do tipo FIFO
+com disciplina $G/D/1$, cujo núcleo computacional é compartilhado de forma
+concorrente entre tarefas de transmissão e recepção:
 
 \begin{itemize}
 
-    \item \textbf{Requisições de Transmissão (TX):} chegada de evento de
+    \item \textbf{Requisições de TX:} chegada de evento de
     geração de CAM, exigindo tempo de serviço determinístico
     $T_{\mathrm{serv,tx}} = T_{\mathrm{txDelay}}$ (assinatura ECDSA acrescida da
     cifra FF1);
 
-    \item \textbf{Requisições de Recepção (RX):} chegada de pacote pelo canal
+    \item \textbf{Requisições de RX:} chegada de pacote pelo canal
     de rádio, exigindo tempo de serviço determinístico
     $T_{\mathrm{serv,rx}} = T_{\mathrm{rxDelay}}$ (verificação ECDSA acrescida
     da decifração FF1).
@@ -675,10 +800,10 @@ atualizando-se $t_{\mathrm{cpu\_free}} = t_{\mathrm{arr},k} + W_{\mathrm{queue},
 Após o término da janela de aquecimento ($300\,\text{s}$), os eventos ocorridos
 ao longo dos $200\,\text{s}$ de regime permanente são extraídos via
 \texttt{scavetool} do OMNeT++ e processados para compor os seguintes
-indicadores de desempenho (KPIs):
+Indicadores-Chave de Desempenho (\textit{Key Performance Indicators} -- KPIs):
 
 
-\subsection{Taxa de Entrega de Pacotes (PDR) Global e Estratificada}
+\subsection{PDR Global e Estratificado por Distância}
 \label{subsec:pdr-metodologia}
 
 O PDR quantifica a confiabilidade de comunicação no raio de cobertura
@@ -745,33 +870,45 @@ de canal (enfileiramento na MAC IEEE 802.11p, tempo de ar de transmissão do
 quadro e tempo de propagação do sinal) e o processamento final na OBU receptora.
 
 
-\subsection{Razão de Ocupação do Canal (CBR) e Utilização da OBU}
+\subsection{Ocupação do Canal e Utilização da OBU}
 \label{subsec:cbr-utilizacao-cpu}
 
-O \textit{Channel Busy Ratio} (CBR) avalia a fração contínua de tempo na qual a
-camada física detecta o canal ocupado em janelas de observação $T_{\mathrm{cbr\_win}}$:
+O CBR avalia a fração contínua de tempo na qual a
+camada física detecta o canal ocupado (energia acima do limiar de sensibilidade
+de $-89\,\text{dBm}$) em janelas de observação $T_{\mathrm{cbr\_win}} = 1{,}0\,\text{s}$:
 
 \begin{equation}
     \mathrm{CBR}
     =
-    \frac{1}{N} \sum_{i=1}^{N}
+    \frac{1}{N_{\mathrm{veh}}} \sum_{i=1}^{N_{\mathrm{veh}}}
     \left(
         \frac{1}{K_i} \sum_{\omega=1}^{K_i} \frac{T_{\mathrm{busy},i,\omega}}{T_{\mathrm{cbr\_win}}}
     \right) \times 100\%
     \label{eq:cbr-def}
 \end{equation}
 
-sendo $K_i$ o número de janelas amostradas pelo nó $i$.
+sendo $N_{\mathrm{veh}}$ o total de veículos ativos na janela de medição e
+$K_i$ o número de janelas amostradas pelo nó $i$.
 
 Por fim, a taxa de ocupação da CPU da OBU ($\rho_{\mathrm{CPU}}$) é calculada
 pela razão entre o tempo total de processamento criptográfico acumulado e o
-tempo de simulação:
+tempo de medição ativa dos veículos:
 
 \begin{equation}
     \rho_{\mathrm{CPU}}
     =
-    \frac{\sum_{i=1}^{N} T_{\mathrm{cpu\_busy},i}}{\sum_{i=1}^{N} (t_{\mathrm{end},i} - t_{\mathrm{meas\_start},i})} \times 100\%
+    \frac{\sum_{i=1}^{N_{\mathrm{veh}}} T_{\mathrm{cpu\_busy},i}}{\sum_{i=1}^{N_{\mathrm{veh}}} (t_{\mathrm{end},i} - t_{\mathrm{meas\_start},i})} \times 100\%
     \label{eq:rho-cpu}
 \end{equation}
 
 fornecendo uma métrica direta do impacto computacional da segurança embarcada.
+Complementarmente, monitoram-se o tempo médio de espera em fila ($W_{\mathrm{queue}}$),
+os percentis $p_{95}$ e $p_{99}$ da latência de processamento, o percentual de
+violações do prazo de $100\,\text{ms}$ na OBU e o contador global de falhas de
+decifração FF1 (\texttt{ff1DecryptFailures}).
+
+Para os ensaios comparativos entre protocolos, cada par de execuções compartilha
+a mesma semente pseudoaleatória e os mesmos traços de mobilidade do SUMO,
+viabilizando a análise por diferenças pareadas e testes de equivalência
+estatística TOST~\cite{walker2011} com margem de $\pm 1{,}0\,\text{p.p.}$ para
+PDR e CBR e correção de multiplicidade de Holm--Bonferroni.

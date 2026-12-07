@@ -5,7 +5,7 @@ Este capítulo sintetiza as conclusões parciais obtidas até o presente estági
 da pesquisa, delineia as extensões experimentais planejadas para o período
 subsequente e apresenta o cronograma de execução até a conclusão do mestrado no
 Programa de Pós-Graduação em Engenharia Elétrica (PPGEE) da Escola Politécnica
-da USP.
+da Universidade de São Paulo (USP).
 
 \section{Síntese dos Resultados Alcançados}
 \label{sec:sintese-resultados}
@@ -17,10 +17,12 @@ específicos estabelecidos para esta etapa de qualificação:
 \begin{enumerate}
     \item \textbf{Calibração realista de mobilidade:} desenvolveu-se um
     \textit{pipeline} automatizado integrando dados empíricos da CET-SP (MSVP
-    2019), busca logarítmica por bisseção e otimização bayesiana via Optuna/TPE,
-    atingindo convergência validada na Via Expressa ($\mathrm{RRMSE} = 22{,}6\%$)
-    e viabilizando a varredura sistemática dos seis Níveis de Serviço do HCM
-    (LOS A--F) em três topologias urbanas reais de São Paulo.
+    2016--2019), inferência de demanda transversal por busca logarítmica por
+    bisseção ($\mathrm{RRMSE} = 9{,}7\%$ na Av. São Gabriel) e otimização
+    bayesiana via Optuna/TPE, atingindo convergência validada na Via Expressa
+    ($\mathrm{RRMSE} = 22{,}6\%$ na série independente de 2016) e viabilizando
+    a varredura de 14 regimes calibrados segundo o HCM (LOS A--F) em três
+    topologias urbanas reais de São Paulo.
 
     \item \textbf{Aferição empírica em hardware embarcado:} as medições em placa
     ARM Cortex-A53 comprovaram que a adição do modo FF1 sobre a assinatura
@@ -31,20 +33,23 @@ específicos estabelecidos para esta etapa de qualificação:
     sobrecusto adicional no pacote transmitido.
 
     \item \textbf{Invariância do canal sem fio e equivalência de PDR:} ao longo
-    de 560 execuções co-simuladas (SUMO, OMNeT++ e Veins), demonstrou-se que a
-    ocupação do canal (CBR) permanece invariante frente ao \textit{baseline}
-    (variações entre $-0{,}07$ e $+0{,}01\,\text{p.p.}$ e máximo de $20{,}3\%$,
-    abaixo do limiar de $30\%$ do DCC). O teste de equivalência TOST comprovou
-    equivalência estatística de PDR em todas as topologias e regimes de demanda,
-    com diferenças por faixa de distância limitadas a no máximo $0{,}6\,\text{p.p.}$
+    de 560 execuções co-simuladas (SUMO, OMNeT++ e Veins), registraram-se
+    $0$ falhas de decifração FF1 e invariância na ocupação do canal (CBR entre
+    $-0{,}07$ e $+0{,}01\,\text{p.p.}$ frente ao \textit{baseline}, com pico de
+    $20{,}3\%$ abaixo do limiar de $30\%$ do DCC). O teste de equivalência TOST
+    com ajuste de Holm--Bonferroni comprovou equivalência estatística de PDR em
+    100\% das 42 comparações ($p_{\mathrm{Holm}} \leq 1{,}97 \times 10^{-4}$),
+    com diferenças por faixa de distância limitadas a no máximo
+    $0{,}6\,\text{p.p.}$ até $300\,\text{m}$.
 
-    \item \textbf{Viabilidade temporal para segurança cooperativa:} o incremento
-    na latência fim a fim ($\Delta T_{\mathrm{E2E}}$ entre $+0{,}176$ e
-    $+0{,}223\,\text{ms}$) refletiu em proporção $1:1$ o custo de processamento
-    e enfileiramento local na fila FIFO $G/D/1$ da OBU, mantendo a latência
-    total estritamente abaixo de $1{,}85\,\text{ms}$ --- com margem superior a
-    $98\%$ em relação ao limite normativo de $100\,\text{ms}$ das normas ETSI e
-    SAE.
+    \item \textbf{Viabilidade temporal e folga da OBU:} o
+    incremento na latência fim a fim ($\Delta T_{\mathrm{E2E}}$ entre $+0{,}176$
+    e $+0{,}223\,\text{ms}$) refletiu em proporção $1:1$ o custo de
+    processamento e enfileiramento local na fila FIFO $G/D/1$ da OBU, mantendo a
+    latência total estritamente abaixo de $1{,}85\,\text{ms}$ (margem superior
+    a $98\%$ frente ao limite normativo de $100\,\text{ms}$), com ocupação máxima
+    de CPU ($\rho_{\mathrm{CPU}}$) de apenas $22{,}32\%$ (FF1-AES) e
+    $21{,}85\%$ (FF1-SPECK) em saturação crítica e zero violações de prazo.
 \end{enumerate}
 
 Conclui-se, portanto, que a combinação do modo FF1 com cifradores de bloco
@@ -70,8 +75,8 @@ prevê-se o desenvolvimento das seguintes frentes complementares:
     \item \textbf{Avaliação comparativa com modos de cifra convencionais:}
     inclusão de um cenário de contraste empregando cifragem simétrica
     convencional (ex.: AES-GCM/CBC com expansão de \textit{payload}) para
-    quantificar diretamente o ganho relativo de banda proporcionado pela
-    preservação de formato (FF1);
+    quantificar diretamente o ganho relativo de banda proporcionado pela FPE no
+    modo FF1;
 
     \item \textbf{Análise de sensibilidade sob cenários adversariais e outras
     tecnologias de acesso:} investigação preliminar do impacto de rajadas de

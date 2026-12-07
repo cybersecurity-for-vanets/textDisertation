@@ -1,368 +1,302 @@
 \chapter{Revisão da Literatura}
 \label{chap:revisao-literatura}
 
-A comunicação veicular constitui um dos principais elementos dos Sistemas
-Inteligentes de Transporte (\textit{Intelligent Transportation Systems} -- ITS),
-permitindo que veículos, infraestrutura e demais elementos do ambiente
-rodoviário compartilhem informações de forma cooperativa. Nesse contexto, as
-redes veiculares (\textit{Vehicular Ad Hoc Networks} -- VANETs) e as
-comunicações veículo-para-tudo (\textit{Vehicle-to-Everything} -- V2X) assumem
-papel fundamental para a implementação de aplicações de segurança, eficiência
-de tráfego e assistência à condução.
+A comunicação veicular constitui um dos pilares dos ITS, permitindo que
+veículos, infraestrutura viária e demais agentes do tráfego compartilhem
+informações cinemáticas e operacionais de forma cooperativa. Nesse contexto, as
+VANETs e os paradigmas de comunicação V2X sustentam aplicações voltadas à
+segurança ativa, prevenção de colisões e eficiência de
+fluxo~\cite{abboud2016}.
 
-As aplicações V2X dependem da transmissão de mensagens periódicas e
-eventuais entre veículos e entre veículos e infraestrutura. Entre as mensagens
-de maior relevância encontram-se as mensagens de conscientização cooperativa
-(\textit{Cooperative Awareness Messages} -- CAMs), utilizadas para disseminar
-informações sobre posição, velocidade, aceleração e demais características dos
-veículos.
+A operação dessas aplicações apoia-se no envio periódico e eventual de mensagens
+de conscientização situacional, tais como as CAMs na arquitetura europeia do
+ETSI e as Mensagens Básicas de Segurança (\textit{Basic Safety Messages} --
+BSMs) no padrão norte-americano SAE J2735~\cite{sae2020}, que disseminam
+posição, velocidade, rumo e aceleração dos veículos. Contudo, a
+disseminação em \textit{broadcast} sobre o espectro compartilhado de
+$5{,}9\,\text{GHz}$ enfrenta restrições severas de escalabilidade, contenção
+espectral, latência e vulnerabilidades cibernéticas~\cite{bensatti2023,etsi2021}.
+Este capítulo revisa a fundamentação teórica e o estado da arte em comunicação
+V2X, segurança com preservação de formato e criptografia leve, além de
+calibração realista de mobilidade, culminando na definição da lacuna endereçada
+nesta dissertação.
 
-Entretanto, a operação de sistemas V2X em ambientes reais apresenta desafios
-relacionados à capacidade do canal, latência, taxa de entrega de pacotes
-(\textit{Packet Delivery Ratio} -- PDR), interferência e densidade veicular.
-À medida que aumenta o número de veículos presentes em determinada região,
-a competição pelo meio de comunicação pode aumentar significativamente,
-degradando o desempenho da rede.
 
-Esse problema é particularmente relevante para aplicações de segurança,
-nas quais mensagens devem ser transmitidas com baixa latência e elevada
-confiabilidade. Assim, a avaliação de sistemas V2X requer cenários de
-simulação capazes de representar não somente as características do protocolo
-de comunicação, mas também as condições realistas de mobilidade e tráfego.
-
-\section{Comunicação Veicular e V2X}
+\section{Comunicação Veicular V2X e Desempenho em Alta Densidade}
 \label{sec:comunicacao-v2x}
 
-As redes veiculares podem ser consideradas uma evolução das redes móveis
-ad hoc, nas quais os próprios veículos atuam como nós da rede. A elevada
-mobilidade dos nós produz alterações frequentes na topologia, tornando a
-comunicação particularmente dinâmica.
+As redes veiculares derivam das redes móveis ad-hoc, diferenciando-se pela
+elevada velocidade dos nós, por trajetórias confinadas à geometria viária e por
+variações abruptas de densidade topológica. A arquitetura V2X engloba quatro
+modos complementares de interação: veículo-para-veículo
+(\textit{Vehicle-to-Vehicle} -- V2V), veículo-para-infraestrutura
+(\textit{Vehicle-to-Infrastructure} -- V2I), infraestrutura-para-veículo
+(\textit{Infrastructure-to-Vehicle} -- I2V) e veículo-para-rede celular
+(\textit{Vehicle-to-Network} -- V2N)~\cite{abboud2016}. Por meio dessas
+trocas, a percepção cooperativa estende o horizonte situacional além da linha de
+visada direta dos sensores embarcados, como câmeras, radares e sensores de
+detecção e telemetria por luz (\textit{Light Detection and Ranging} -- LiDAR).
 
-A comunicação V2X amplia esse conceito ao contemplar quatro modos principais de
-interação: comunicação entre veículos (\textit{Vehicle-to-Vehicle} -- V2V),
-entre veículo e infraestrutura (\textit{Vehicle-to-Infrastructure} -- V2I e
-\textit{Infrastructure-to-Vehicle} -- I2V) e entre veículo e rede celular
-(\textit{Vehicle-to-Network} -- V2N).
 
-A utilização dessas tecnologias permite implementar aplicações cooperativas
-nas quais os veículos compartilham informações sobre seu estado e sobre as
-condições do ambiente. Dessa forma, a comunicação passa a complementar os
-sensores embarcados e possibilita que um veículo tenha conhecimento de
-eventos que não estão necessariamente dentro do alcance de seus próprios
-sensores.
+\subsection{Tecnologias de Acesso: DSRC/IEEE 802.11p e C-V2X}
+\label{subsec:tecnologias-v2x}
 
-Entretanto, a eficiência dessas aplicações depende diretamente da
-confiabilidade da comunicação. Em situações de elevada densidade veicular,
-por exemplo, um grande número de transmissores pode disputar simultaneamente
-os recursos disponíveis no canal. Esse comportamento pode aumentar a
-probabilidade de colisões, atrasos e perda de mensagens.
+Duas famílias principais de tecnologias disputam a camada de acesso em
+comunicações veiculares de curto alcance: o padrão DSRC, fundamentado nas normas
+IEEE 802.11p e IEEE 1609.4 de Acesso Sem Fio em Ambientes Veiculares
+(\textit{Wireless Access in Vehicular Environments} -- WAVE), e o padrão celular
+C-V2X, padronizado pelo \textit{3rd Generation Partnership Project} (3GPP) via
+interface lateral (\textit{sidelink} PC5) e evoluído no 5G \textit{New Radio}
+V2X (NR-V2X)~\cite{abboud2016,molinamasegosa2020}.
 
-\section{Desempenho da Comunicação em Ambientes de Alta Densidade}
-\label{sec:alta-densidade}
+O IEEE 802.11p emprega acesso aleatório ao meio baseado em contenção via
+mecanismo de Acesso Múltiplo por Detecção de Portadora com Prevenção de Colisões
+(\textit{Carrier Sense Multiple Access with Collision Avoidance} -- CSMA/CA), no
+qual cada OBU monitora a ocupação do canal antes de
+transmitir~\cite{hasrouni2023}. Embora apresente baixa latência basal e operação
+autônoma sem dependência de estação rádio-base sob tráfego moderado, o
+crescimento da densidade veicular eleva a disputa pelo meio, o efeito de nós
+ocultos e a taxa de colisões, degradando o PDR~\cite{bensatti2023}.
+O C-V2X em Modo 4 mitiga parcialmente colisões aleatórias por meio de
+escalonamento semipersistente baseado em sensoriamento, embora também sofra
+perdas por interferência co-canal e metade do \textit{duplex} em congestionamentos
+severos~\cite{molinamasegosa2020,hasrouni2023}.
 
-A densidade de veículos é um dos fatores que mais influenciam o desempenho
-das redes veiculares. Em ambientes urbanos, congestionamentos podem produzir
-concentrações elevadas de veículos em regiões relativamente pequenas,
-alterando simultaneamente a topologia da rede e o nível de competição pelo
-canal de comunicação.
 
-Estudos experimentais e de simulação demonstram que o aumento da densidade
-pode provocar degradação da comunicação devido ao aumento da contenção do
-canal, das colisões de pacotes e do atraso de acesso ao meio
-\cite{bensatti2023}.
+\subsection{Estrutura Dinâmica das CAMs, CBR e DCC}
+\label{subsec:estrutura-cam-dcc}
 
-Esse comportamento revela-se particularmente crítico para protocolos baseados em
-acesso compartilhado ao meio. No caso do IEEE 802.11p, por exemplo, o mecanismo
-de acesso CSMA/CA (\textit{Carrier Sense Multiple Access with Collision
-Avoidance}) faz com que os veículos verifiquem a disponibilidade do canal antes
-de realizar uma transmissão. Embora esse mecanismo seja adequado para condições
-de tráfego moderadas, o aumento da quantidade de transmissores pode elevar
-significativamente a contenção, exigindo mecanismos normativos de Controle
-Descentralizado de Congestionamento (\textit{Decentralized Congestion Control}
--- DCC) quando a ocupação do canal (CBR) ultrapassa limiares críticos
-\cite{etsi2018dcc,hasrouni2023}.
+Diferentemente de fluxos constantes simplificados frequentemente adotados em
+simulações analíticas, mensagens CAM reais obedecem a regras cinemáticas
+adaptativas (ETSI EN 302 637-2) e possuem tamanho variável ao longo do
+tempo. A frequência de geração oscila entre $1\,\text{Hz}$ e $10\,\text{Hz}$
+conforme limiares de deslocamento ($> 4\,\text{m}$), variação de rumo
+($> 4^\circ$) e variação de velocidade ($> 0{,}5\,\text{m/s}$). Conforme
+evidenciado em medições empíricas de tráfego veicular~\cite{molinamasegosa2020},
+além do núcleo de cabeçalhos GeoNetworking e do Protocolo Básico de Transporte
+(\textit{Basic Transport Protocol} -- BTP), somado ao contêiner de alta
+frequência, a inclusão periódica do contêiner de baixa frequência (a cada
+$0{,}5\,\text{s}$) e da cadeia completa de certificado digital (a cada
+$1{,}0\,\text{s}$ ou diante da detecção de um novo vizinho, em vez de apenas o
+resumo criptográfico de $8\,\text{bytes}$) altera substancialmente o tamanho dos
+quadros transmitidos~\cite{yoshizawa2022}.
 
-Consequentemente, a avaliação do desempenho de uma aplicação V2X não deve
-considerar apenas parâmetros da camada de comunicação. A distribuição
-espacial dos veículos e suas velocidades também devem ser representadas de
-maneira realista.
+Esse aumento de comprimento e de frequência impacta diretamente o CBR, que
+quantifica a fração temporal em que a camada física detecta energia acima do
+limiar de detecção de portadora. Quando o CBR ultrapassa o patamar normativo de
+$30\%$, os mecanismos de DCC, especificados na norma ETSI TS 102
+687~\cite{etsi2018dcc}, atuam restringindo a taxa de emissão de CAMs ou a
+potência de transmissão para evitar o colapso do canal, o que pode reduzir a
+atualização situacional das aplicações críticas de segurança.
 
-\section{Tecnologias de Comunicação Veicular}
-\label{sec:tecnologias-v2x}
 
-Entre as principais tecnologias utilizadas para comunicação veicular
-encontram-se o DSRC (\textit{Dedicated Short Range Communications}), baseado
-no IEEE 802.11p, e o C-V2X (\textit{Cellular Vehicle-to-Everything}).
-
-O DSRC foi desenvolvido especificamente para ambientes veiculares e permite
-comunicação direta entre veículos e entre veículos e unidades de
-infraestrutura. Sua utilização em VANETs tornou-se importante para aplicações
-de segurança e conscientização cooperativa.
-
-Apesar de suas vantagens, o desempenho do IEEE 802.11p pode ser afetado por
-fatores como distância entre veículos, mobilidade, interferência e,
-principalmente, aumento da densidade de nós. Em redes densas, a competição
-pelo acesso ao meio pode resultar em maior quantidade de colisões e atrasos
-\cite{abboud2016}.
-
-O C-V2X constitui uma alternativa baseada na infraestrutura celular e
-possibilita diferentes formas de comunicação, incluindo comunicação direta
-entre veículos por meio do enlace lateral (\textit{sidelink}) e comunicação
-com a infraestrutura celular.
-
-A evolução dessas tecnologias também está relacionada ao desenvolvimento
-do 5G NR-V2X, que busca atender requisitos mais rigorosos de latência,
-confiabilidade, capacidade e suporte a aplicações cooperativas avançadas.
-Estudos recentes continuam identificando a densidade veicular e a dinâmica
-da mobilidade como fatores críticos para o desempenho de sistemas V2X
-\cite{bensatti2023}.
-
-\section{Segurança em Redes Veiculares}
+\section{Segurança Cibernética em Redes Veiculares e Sobrecusto Criptográfico}
 \label{sec:seguranca-vanet}
 
-Além dos requisitos de desempenho da comunicação, sistemas V2X devem
-garantir propriedades de segurança. Como as mensagens transmitidas podem ser
-utilizadas para tomada de decisões relacionadas à segurança viária, é
-necessário assegurar sua autenticidade e integridade.
+Por sustentarem decisões críticas de assistência à condução e frenagem
+cooperativa, as mensagens V2X estão expostas a ameaças no canal aberto de
+radiofrequência, incluindo falsificação de posição (\textit{spoofing}),
+adulteração de telemetria, ataques de repetição (\textit{replay}) e
+rastreamento passivo de trajetórias~\cite{mundhe2021,khan2021}.
 
-Uma das abordagens utilizadas para esse propósito consiste na utilização de
-infraestruturas de chave pública (\textit{Public Key Infrastructure} -- PKI),
-certificados digitais e assinaturas criptográficas
-\cite{hao2011,etsi2021,mundhe2021}.
 
-A utilização de mecanismos criptográficos, entretanto, introduz custos
-computacionais e comunicacionais. A geração, transmissão e verificação de
-assinaturas e certificados podem aumentar o tamanho das mensagens e o tempo
-necessário para seu processamento.
+\subsection{Autenticação PKI, Assimetria Computacional e Privacidade}
+\label{subsec:pki-assimetria}
 
-Esse custo adicional pode ser particularmente relevante em ambientes de
-alta densidade. Quando muitos veículos transmitem mensagens de segurança
-periodicamente, o aumento do tamanho das mensagens e do processamento
-criptográfico pode contribuir para o aumento da ocupação do canal e da
-contenção.
+As arquiteturas padronizadas de segurança veicular, como a especificação ETSI
+TS 103 097~\cite{etsi2021} e a norma IEEE 1609.2, baseiam-se em PKI com emissão
+de certificados pseudônimos de curta duração e assinatura digital assimétrica
+via ECDSA sobre a curva P-256 do Instituto Nacional de Padrões e Tecnologia
+(\textit{National Institute of Standards and Technology} --
+NIST)~\cite{hao2011,yoshizawa2022}. A rotação frequente de
+pseudônimos busca desvincular a identidade do condutor sem exigir cifragem
+prévia da carga útil, permitindo que qualquer veículo vizinho valide a
+autenticidade e integridade da mensagem em \textit{broadcast}~\cite{syla2024}.
 
-Trabalhos sobre técnicas criptográficas aplicadas a redes veiculares
-investigam, portanto, mecanismos capazes de fornecer autenticação, integridade
-e privacidade de localização sem comprometer os requisitos de desempenho das
-aplicações \cite{jadoon2018,khan2021,mohamed2021,yoshizawa2022,syla2024}.
+Entretanto, a criptografia de curvas elípticas apresenta forte assimetria
+computacional entre emissor e receptor: enquanto a geração da assinatura
+ECDSA requer apenas uma multiplicação escalar de ponto na curva, a
+verificação demanda duas multiplicações escalares e uma adição de pontos,
+consumindo mais que o dobro do tempo de CPU~\cite{jin2020,jin2025}. Em
+corredores urbanos congestionados, uma OBU pode receber dezenas ou centenas de
+CAMs por segundo provenientes de múltiplos vizinhos, tornando a fila de
+verificação criptográfica um potencial gargalo caso não haja aceleração
+dedicada ou controle rigoroso do tempo de serviço por
+mensagem~\cite{yoo2009,boutahala2024}.
 
-O problema torna-se ainda mais importante quando mecanismos de segurança são
-avaliados conjuntamente com condições realistas de tráfego. Uma solução
-criptográfica que apresenta baixo custo computacional em uma rede pouco
-carregada pode produzir comportamento diferente quando aplicada a um cenário
-com elevada densidade veicular.
 
-\section{Impacto do Sobrecusto Criptográfico}
-\label{sec:overhead-criptografico}
+\subsection{Impacto do Sobrecusto de Segurança na Camada de Rede}
+\label{subsec:overhead-criptografico}
 
-A utilização de mecanismos de segurança em mensagens V2X pode introduzir
-sobrecarga tanto no processamento quanto na comunicação. O aumento do
-tamanho das mensagens pode elevar a quantidade de recursos necessários para
-sua transmissão, enquanto a assinatura e a verificação criptográfica podem
-aumentar o tempo de processamento.
+Diversos estudos dedicados à avaliação do sobrecusto de segurança em V2X
+demonstram que a degradação de desempenho ocorre por duas vias acopladas: o
+atraso computacional local na OBU e a expansão do comprimento do quadro na
+camada física~\cite{rufino2019,tortora2023}. Rufino et al.~\cite{rufino2019}
+e Tortora et al.~\cite{tortora2023} apontam que o acréscimo de cabeçalhos de
+segurança, assinaturas e certificados amplia o tempo de ocupação do meio
+(\textit{airtime}), elevando o CBR, aumentando a probabilidade de colisões em
+CSMA/CA e reduzindo o PDR sob densidades elevadas.
 
-Em aplicações de segurança, esse efeito é especialmente relevante porque
-mensagens devem ser transmitidas periodicamente e dentro de limites
-restritos de latência.
+Analogamente, caso se deseje prover confidencialidade seletiva a campos
+sensíveis de telemetria --- como identificador de estação, coordenadas do
+Sistema Global de Navegação por Satélite (\textit{Global Navigation Satellite
+System} -- GNSS), velocidade e rumo --- para mitigar ataques de rastreamento e
+correlação de rotas~\cite{khan2021,mohamed2021}, o emprego de cifras simétricas
+em modos convencionais por bloco, tais como o encadeamento de blocos de cifra
+(\textit{Cipher Block Chaining} -- CBC) ou o modo Galois/Contador
+(\textit{Galois/Counter Mode} -- GCM) sobre AES (AES-CBC ou AES-GCM), introduz
+preenchimento (\textit{padding}), Vetores de Inicialização
+(\textit{Initialization Vectors} -- IV) e \textit{tags} de autenticação que
+inflam ainda mais o tamanho do pacote, agravando a saturação espectral.
 
-A relação entre segurança e desempenho, portanto, não deve ser analisada
-isoladamente. O desempenho observado depende também da quantidade de
-veículos, da frequência de transmissão, da distribuição espacial dos nós,
-das condições do canal e das características da mobilidade.
 
-Estudos dedicados à análise do sobrecusto de mensagens V2X seguras mostram
-a importância de considerar o impacto introduzido pelos mecanismos de
-segurança sobre a comunicação veicular
-\cite{rufino2019,tortora2023}.
+\subsection{FPE no Modo FF1 e Criptografia Leve}
+\label{subsec:fpe-criptografia-leve}
 
-Consequentemente, uma avaliação experimental ou baseada em simulação deve
-utilizar cenários de tráfego que representem adequadamente as condições nas
-quais o mecanismo de segurança será utilizado.
+A FPE, padronizada pelo NIST na publicação SP 800-38G~\cite{dworkin2016},
+permite contornar a expansão de pacotes ao mapear um texto claro pertencente a
+um domínio finito para um texto cifrado pertencente exatamente ao mesmo
+domínio. No modo \textbf{FF1}, uma rede de Feistel balanceada de 10 rodadas
+opera em base arbitrária controlada por um parâmetro público denominado
+\textit{tweak} (como o carimbo temporal \texttt{generationDeltaTime} já
+presente no cabeçalho CAM). O uso desse \textit{tweak} assegura variabilidade
+semântica dos textos cifrados entre transmissões sucessivas sem necessidade de
+transmitir vetores de inicialização adicionais.
 
-\section{Cifra com Preservação de Formato (FPE) e Criptografia Leve}
-\label{sec:fpe-criptografia-leve}
+Quando a tupla de campos protegidos forma um domínio de base mista cuja
+cardinalidade $|\mathcal{D}|$ não coincide com uma potência exata de dois, a
+técnica de caminhada cíclica (\textit{cycle-walking}) reaplica a permutação
+FF1 sobre o domínio binário imediatamente superior até que o resultado recaia
+novamente em $\mathcal{D}$~\cite{dworkin2016}. Essa propriedade garante que os
+campos cifrados mantenham exatamente os limites numéricos e o comprimento em
+bits exigidos pelo dicionário de dados da ETSI, assegurando sobrecusto de rede
+rigorosamente nulo ($0\,\text{bits}$ adicionais no \textit{payload}).
 
-Na pilha padronizada ETSI TS 103 097~\cite{etsi2021}, as mensagens CAM são
-autenticadas por meio de assinaturas digitais assimétricas (ECDSA) e
-certificados de pseudônimo, porém seus campos de telemetria trafegam em texto
-claro. Caso se deseje adicionar confidencialidade seletiva a campos sensíveis
---- visando mitigar ataques de rastreamento passivo e inferência de trajetória
----, o emprego de modos convencionais de cifragem por bloco (como CBC ou GCM)
-introduz preenchimento (\textit{padding}), vetores de inicialização (IV) e
-\textit{tags} de autenticação que expandem o tamanho do quadro transmitido e
-agravam a ocupação espectral (CBR).
-
-A Cifra com Preservação de Formato (\textit{Format-Preserving Encryption} --
-FPE), padronizada pelo NIST na publicação SP 800-38G~\cite{dworkin2016}, oferece
-uma alternativa estruturalmente vantajosa para comunicações com restrição estrita
-de banda. No modo \textbf{FF1}, uma rede de Feistel de 10 rodadas opera sobre um
-domínio arbitrário e produz um texto cifrado com exatamente o mesmo formato e
-comprimento em bytes do texto original, assegurando sobrecusto de rede nulo
-($0\,\text{bits}$ adicionais no \textit{payload} transmitido).
-
-Como o modo FF1 invoca reiteradamente uma cifra de bloco subjacente em sua
-função de rodada, o desempenho computacional na Unidade de Bordo (OBU) depende
-diretamente da primitiva criptográfica escolhida. Embora o AES-128
-(\textit{Advanced Encryption Standard}) constitua a referência padrão, OBUs
-embarcadas de baixo custo frequentemente carecem de instruções dedicadas de
-aceleração em hardware. Nesse cenário, cifras de bloco leves baseadas em
-operações aritméticas, rotações e ou-exclusivo (\textit{Add-Rotate-XOR} -- ARX)
-destacam-se por sua alta eficiência em software sobre processadores ARM de
-propósito geral~\cite{jadoon2018}:
+Como o modo FF1 invoca reiteradamente uma cifra de bloco subjacente em suas
+rodadas de Feistel e eventuais iterações de \textit{cycle-walking}, a latência
+na OBU depende diretamente da eficiência em software da primitiva adotada.
+Embora o AES-128 seja a referência industrial, unidades embarcadas de baixo
+custo frequentemente carecem de instruções dedicadas de aceleração em hardware
+(como extensões criptográficas ARMv8). Nesse cenário, cifras de bloco leves
+baseadas em adição modular, rotação de bits e ou-exclusivo
+(\textit{Add-Rotate-XOR} -- ARX) oferecem elevado desempenho em processadores
+embarcados de propósito geral~\cite{jadoon2018}:
 
 \begin{itemize}
-    \item \textbf{LEA-128 (\textit{Lightweight Encryption Algorithm}):} cifra de
-    bloco de 128 bits desenvolvida para execução eficiente em arquiteturas de 32
-    e 64 bits sem uso de tabelas de substituição (\textit{S-boxes}), padronizada
-    internacionalmente (KS X 3246 e ISO/IEC 29192-2)~\cite{hong2013};
+    \item \textbf{LEA-128:} cifra de bloco de 128 bits projetada para execução
+    rápida em arquiteturas de 32 e 64 bits sem tabelas de substituição
+    (\textit{S-boxes}), padronizada pela norma sul-coreana KS X 3246 e pela
+    norma internacional \textit{International Organization for Standardization}
+    / \textit{International Electrotechnical Commission} (ISO/IEC)
+    29192-2~\cite{hong2013};
 
     \item \textbf{SPECK-128/128:} membro da família de cifras ultraleves
-    SIMON/SPECK projetada para maximizar o desempenho em software em dispositivos
-    embarcados com recursos restritos de processamento e
-    memória~\cite{beaulieu2015}.
+    SIMON/SPECK desenvolvido pela \textit{National Security Agency} (NSA) para
+    maximizar a vazão em software em microprocessadores embarcados com
+    restrições de memória e energia~\cite{beaulieu2015}.
 \end{itemize}
 
-A combinação do modo FF1 com primitivas leves permite, assim, dissociar o
-fortalecimento da confidencialidade do crescimento no tamanho dos quadros no
-canal sem fio, deslocando o custo exclusivamente para o processamento local na
-OBU.
+A associação do modo FF1 com primitivas leves permite, portanto, dissociar o
+fortalecimento da confidencialidade seletiva da ocupação do espectro de rádio,
+confinando o custo adicional estritamente ao processamento local na CPU da OBU.
 
-\section{Simulação de Tráfego e Mobilidade}
-\label{sec:simulacao-trafego}
 
-A avaliação de sistemas V2X por meio de simulação exige a integração entre
-modelos de comunicação e modelos de mobilidade veicular. Nesse contexto,
-simuladores microscópicos de tráfego permitem representar individualmente
-os veículos, suas velocidades, posições, acelerações e interações com os
-demais veículos.
+\section{Simulação e Calibração de Mobilidade com Dados Empíricos}
+\label{sec:simulacao-calibracao}
 
-O simulador SUMO (\textit{Simulation of Urban MObility}) é utilizado para
-representar a mobilidade dos veículos e as condições de tráfego. A utilização
-de uma mobilidade realista é fundamental para evitar que características
-artificiais do cenário de tráfego produzam conclusões incorretas sobre o
-desempenho da comunicação.
+A validade de estudos em redes veiculares depende criticamente do acoplamento
+realista entre os modelos de mobilidade e os simuladores de rede. Mobilidade
+sintética não calibrada tende a gerar adensamentos artificiais e espaçamentos
+incompatíveis com o tráfego real, distorcendo diretamente as métricas de
+contenção na subcamada de Controle de Acesso ao Meio (\textit{Medium Access
+Control} -- MAC), PDR, CBR e latência~\cite{khaleghian2023}.
 
-Em uma simulação V2X, por exemplo, uma densidade veicular artificialmente
-baixa pode produzir uma ocupação de canal inferior à observada em uma
-situação real. Da mesma forma, velocidades ou padrões de aceleração
-incompatíveis com a realidade podem modificar a distância entre os veículos
-e, consequentemente, as condições de comunicação.
 
-Assim, a geração de mobilidade deve ser considerada parte importante da
-metodologia experimental.
+\subsection{Acoplamento Mobilidade--Comunicação e Simulação Microscópica}
+\label{subsec:acoplamento-mobilidade}
 
-\section{Calibração de Modelos de Tráfego}
-\label{sec:calibracao-trafego}
+Em plataformas de co-simulação bidirecional --- como o acoplamento entre o
+simulador microscópico de tráfego SUMO e o simulador de eventos discretos
+OMNeT++ por meio do \textit{framework} Veins ---, a dinâmica física dos veículos
+dita em tempo real a posição das antenas, o número de vizinhos no raio de
+interferência e os regimes de visada direta ou
+obstruída~\cite{eckhoff2012,brummer2016}.
 
-A calibração tem como objetivo aproximar o comportamento do modelo de
-simulação das condições observadas no mundo real. Em modelos microscópicos,
-isso pode envolver parâmetros relacionados ao comportamento dos motoristas,
-como velocidade desejada, tempo de reação, distância mínima entre veículos,
-aceleração e desaceleração.
+As vias expressas contínuas diferem fundamentalmente de corredores arteriais e
+interseções semaforizadas quanto à distribuição espacial, formação de pelotões
+em semáforos e taxas de disparo adaptativo de CAMs. Consequentemente, uma
+avaliação abrangente de segurança V2X requer múltiplas topologias viárias
+representativas e dessincronização estocástica entre nós para evitar picos
+artificiais de transmissão simultânea nos passos discretos de sincronização.
 
-A utilização de parâmetros padrão do simulador pode produzir um cenário que
-não representa adequadamente as características do local estudado. Por esse
-motivo, dados observados são necessários para ajustar os parâmetros do
-modelo.
 
-Nesse contexto, dados históricos de velocidade e tempo de viagem podem ser
-utilizados para calibrar modelos de tráfego microscópicos. Khaleghian et al.
-apresentam uma metodologia para calibração de modelos de tráfego urbanos
-baseada em dados reais de velocidade, demonstrando a importância da
-comparação entre dados observados e resultados do modelo
-\cite{khaleghian2023}.
+\subsection{Calibração com Dados Oficiais, Otimização Bayesiana e HCM}
+\label{subsec:calibracao-dados-hcm}
 
-A calibração deve, portanto, ser realizada de forma sistemática, utilizando
-um conjunto de dados para ajustar os parâmetros e outro conjunto independente
-para avaliar a capacidade de generalização do modelo. Para lidar com o elevado
-custo computacional de cada execução do simulador microscópico, métodos de
-otimização bayesiana baseados em estimadores de densidade por árvores de Parzen
-(\textit{Tree-structured Parzen Estimator} -- TPE), como o \textit{framework}
-Optuna~\cite{akiba2019}, têm se destacado frente a buscas exaustivas ou
-heurísticas populacionais por convergirem em menor número de avaliações.
-Complementarmente, a estratificação da demanda calibrada segundo os Níveis de
-Serviço (LOS A--F) do \textit{Highway Capacity Manual} (HCM)~\cite{trb2016}
-permite avaliar sistematicamente a rede desde o fluxo livre até a saturação
-viária.
+Os parâmetros padrão do modelo microscópico de seguimento veicular de Krauss
+no SUMO raramente reproduzem as características locais de condução e geometria
+viária. Khaleghian et al.~\cite{khaleghian2023} demonstraram a importância de
+calibrar esses parâmetros contra medições empíricas de velocidade e validá-los
+frente a séries temporais independentes não utilizadas no ajuste.
 
-\section{Dados Reais para Calibração}
-\label{sec:dados-calibracao}
+Quando se dispõe exclusivamente de dados comerciais agregados de velocidade sem
+contagem volumétrica local, entretanto, a inferência simultânea de demanda e
+comportamento pode induzir saturação prematura da malha durante a otimização.
+A utilização de levantamentos oficiais de tráfego com contagem volumétrica
+classificada por faixa e velocidade operacional média em postos fixos --- como
+os relatórios anuais do MSVP da CET-SP~\cite{cetsp2019} --- ancora a demanda em
+unidades de Carro Padrão Equivalente (\textit{Passenger Car Equivalent} -- PCE),
+restringindo a busca por bisseção apenas às vias transversais sem contagem
+direta.
 
-A utilização de dados reais de tráfego permite reduzir a diferença entre o
-comportamento observado e aquele produzido pelo simulador. Entre as
-informações relevantes encontram-se velocidade média, tempo de viagem,
-fluxo de veículos e densidade de tráfego.
+Para lidar com o elevado custo computacional das simulações microscópicas na
+busca pelos sete parâmetros contínuos de Krauss, métodos de otimização
+bayesiana baseados no estimador TPE, como o \textit{framework}
+Optuna~\cite{akiba2019}, convergem com eficiência em um número reduzido de
+avaliações em comparação a buscas em grade ou algoritmos evolutivos clássicos.
+Por fim, a estratificação sistemática dos fluxos calibrados segundo os seis
+níveis LOS (A a F) do HCM~\cite{trb2016} permite avaliar os mecanismos de
+segurança V2X ao longo de todo o espectro operacional, do fluxo livre à
+saturação viária severa.
 
-No presente trabalho, dados históricos de tráfego são utilizados como
-referência para a calibração das condições de mobilidade dos cenários
-estudados.
 
-A utilização de dados de velocidade é particularmente importante porque a
-velocidade influencia diretamente a evolução temporal da posição dos
-veículos. Consequentemente, diferenças entre velocidades simuladas e
-observadas podem resultar em diferenças na distribuição espacial dos
-veículos e, posteriormente, no comportamento da rede V2X.
-
-A metodologia de calibração adotada neste trabalho baseia-se no princípio
-de ajustar os parâmetros do modelo de tráfego utilizando dados observados e
-posteriormente avaliar o modelo com dados que não participaram da etapa de
-calibração \cite{khaleghian2023}.
-
-\section{Relação entre Mobilidade e Comunicação V2X}
-\label{sec:mobilidade-comunicacao}
-
-A literatura apresentada evidencia que mobilidade e comunicação não podem
-ser tratadas como componentes completamente independentes em uma avaliação
-de sistemas V2X.
-
-A mobilidade determina a posição relativa dos veículos, a quantidade de
-vizinhos, a distância entre transmissores e receptores e a duração dos
-enlaces de comunicação. Por outro lado, a densidade de veículos modifica a
-competição pelo canal e pode afetar métricas como latência, PDR e taxa de
-colisões.
-
-Em ambientes urbanos densos, essas interações tornam-se ainda mais
-significativas devido à presença de cruzamentos, semáforos, congestionamentos
-e diferentes padrões de velocidade. Em rodovias, por outro lado, velocidades
-mais elevadas e menor frequência de paradas podem produzir condições
-distintas para a comunicação.
-
-Dessa forma, a utilização de diferentes cenários de mobilidade é necessária
-para avaliar de maneira abrangente o comportamento de uma solução V2X.
-
-\section{Lacuna Identificada na Literatura}
+\section{Síntese dos Trabalhos Relacionados e Lacuna de Pesquisa}
 \label{sec:lacuna}
 
-A revisão apresentada indica que diversos trabalhos analisam separadamente
-o desempenho da comunicação V2X, os mecanismos de segurança e o
-comportamento do tráfego.
+A análise conjunta da literatura revela que as dimensões de mobilidade realista,
+segurança veicular e avaliação estatística em rede são majoritariamente
+tratadas de forma fragmentada. Trabalhos focados em sobrecusto criptográfico
+V2X costumam empregar fluxos sintéticos não calibrados ou modelos de pacote de
+tamanho fixo~\cite{rufino2019,tortora2023}; estudos voltados à autenticação e
+privacidade raramente aferem custos em hardware embarcado real combinados a
+testes formais de equivalência na camada de rede~\cite{mohamed2021,yoshizawa2022,jin2025};
+e pesquisas avançadas de calibração de tráfego urbano encerram-se na validação
+de mobilidade, sem acoplamento à pilha IEEE 802.11p segura~\cite{khaleghian2023}.
 
-Entretanto, para avaliar adequadamente o impacto de mecanismos de segurança
-sobre aplicações V2X, é necessário considerar simultaneamente as condições
-de tráfego e as características da comunicação.
-
-A utilização de mobilidade sintética não calibrada pode introduzir
-diferenças artificiais na densidade veicular e nas velocidades dos veículos.
-Essas diferenças podem modificar as condições do canal e, consequentemente,
-influenciar as métricas de desempenho atribuídas ao mecanismo de segurança.
-
-Assim, identifica-se a necessidade de uma metodologia que integre:
+Identifica-se, portanto, a lacuna de uma metodologia integrada e reprodutível
+que articule simultaneamente:
 
 \begin{enumerate}
-    \item dados reais de tráfego e estratificação de demanda segundo o HCM;
-    \item calibração microscópica do comportamento veicular via otimização
-    bayesiana e validação frente a dados empíricos;
-    \item aferição empírica do custo criptográfico (ECDSA + FPE/FF1 com cifras
-    leves) em hardware embarcado representativo de OBUs;
-    \item co-simulação bidirecional da comunicação V2X com modelagem de fila de
-    processamento local da OBU;
-    \item avaliação estatística pareada (incluindo testes de equivalência) do
-    impacto sobre latência fim a fim, PDR e CBR em múltiplas topologias urbanas.
+    \item parametrização e validação de mobilidade em múltiplas topologias
+    urbanas reais a partir de contagens e velocidades oficiais (CET-SP),
+    otimização bayesiana (Optuna/TPE) e estratificação de demanda segundo o
+    HCM;
+    \item proteção seletiva de privacidade e confidencialidade dos campos
+    sensíveis das mensagens CAM via FPE no modo FF1 (\textit{cycle-walking}
+    com \textit{tweak} público) parametrizado com cifradores leves (LEA e
+    SPECK), preservando $0\,\text{bits}$ de sobrecusto adicional de rede sobre a
+    pilha ETSI TS 103 097;
+    \item aferição empírica dos tempos criptográficos em plataforma embarcada
+    representativa (ARM Cortex-A53) e acoplamento a uma fila de processamento
+    FIFO $G/D/1$ da OBU em co-simulação bidirecional (SUMO, OMNeT++ e Veins)
+    com modelo dinâmico de tamanho de CAM;
+    \item avaliação estatística pareada por semente e testes de equivalência
+    TOST com ajuste de Holm--Bonferroni para comprovar neutralidade espectral
+    (CBR) e de confiabilidade (PDR) frente ao aumento da densidade veicular.
 \end{enumerate}
 
 A Tabela~\ref{tab:trabalhos-relacionados} sintetiza o posicionamento desta
-pesquisa frente a trabalhos representativos da literatura recente, destacando as
-lacunas endereçadas pela metodologia proposta.
+pesquisa em comparação a trabalhos representativos da literatura recente.
 
 \begin{table}[htbp]
     \centering
@@ -381,15 +315,17 @@ lacunas endereçadas pela metodologia proposta.
         \textbf{calibrada} &
         \textbf{PKI/ETSI} &
         \textbf{leves (0 bits)} &
-        \textbf{em HW real} &
+        \textbf{em \textit{hardware}} &
         \textbf{(PDR/CBR/$T_{\mathrm{E2E}}$)} \\
         \hline
         Rufino et al.~\cite{rufino2019} & Não & Sim & Não & Não & Sim \\
+        Jin e Papadimitratos~\cite{jin2020} & Não & Sim & Não & Não & Parcial \\
         Mohamed et al.~\cite{mohamed2021} & Não & Sim & Parcial & Não & Sim \\
         Yoshizawa e Preneel~\cite{yoshizawa2022} & Não & Sim & Não & Não & Parcial \\
         Hasrouni et al.~\cite{hasrouni2023} & Parcial & Não & Não & Não & Sim \\
         Khaleghian et al.~\cite{khaleghian2023} & Sim & Não & Não & Não & Não \\
         Tortora et al.~\cite{tortora2023} & Não & Sim & Não & Parcial & Sim \\
+        Jin e Papadimitratos~\cite{jin2025} & Não & Sim & Não & Parcial & Parcial \\
         \hline
         \textbf{Este Trabalho} & \textbf{Sim} & \textbf{Sim} & \textbf{Sim} & \textbf{Sim} & \textbf{Sim} \\
         \hline
@@ -397,10 +333,3 @@ lacunas endereçadas pela metodologia proposta.
     }
     \fonte{Elaborado pelo autor.}
 \end{table}
-
-Essa integração permite estabelecer uma cadeia metodológica na qual as
-condições de tráfego utilizadas na avaliação da comunicação sejam consistentes
-com as condições observadas no mundo real. Consequentemente, o impacto de
-mecanismos criptográficos sobre latência, taxa de entrega de pacotes e ocupação
-do canal pode ser quantificado em cenários representativos das vias urbanas
-consideradas neste trabalho.

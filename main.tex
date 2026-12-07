@@ -19,6 +19,10 @@
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath,amsthm,amsfonts,amssymb}
 \usepackage{graphicx,cite,enumerate}
+\usepackage{xcolor}
+\usepackage{soul}
+\sethlcolor{yellow!60}
+\setstcolor{red}
 
 
 % ========== Language options ==========
@@ -131,20 +135,22 @@ Preservação de Formato (\textit{Format-Preserving Encryption} -- FPE, modo FF1
 parametrizada com cifradores de bloco leves (AES-128, LEA-128 e SPECK-128/128),
 assegurando sobrecusto de rede nulo ($0\,\text{bits}$ adicionais). A metodologia
 integra calibração microscópica de tráfego (modelo de Krauss) com dados
-empíricos da CET-SP via busca logarítmica por bisseção e otimização bayesiana
-(Optuna/TPE), estratificação de demanda segundo os seis Níveis de Serviço (LOS
-A--F) do \textit{Highway Capacity Manual}, aferição empírica de tempos
-criptográficos em hardware embarcado ARM Cortex-A53 e co-simulação bidirecional
-(SUMO, OMNeT++ e Veins) com modelagem de fila FIFO $G/D/1$ da unidade de bordo
-(OBU) em três topologias urbanas reais de São Paulo (Av. 23 de Maio, Rua da
-Consolação e Av. Nove de Julho). Ao longo de 560 simulações, os resultados
-demonstram que o modo FF1 com cifras leves eleva o tempo computacional por CAM
-em apenas $+19{,}9\%$ (FF1-SPECK) a $+20{,}3\%$ (FF1-LEA) frente ao
+empíricos da CET-SP (2016--2019) via busca logarítmica por bisseção e
+otimização bayesiana (Optuna/TPE), varredura de 14 regimes estratificados
+segundo os Níveis de Serviço (LOS A--F) do \textit{Highway Capacity Manual},
+aferição empírica de tempos criptográficos em hardware embarcado ARM Cortex-A53
+e co-simulação bidirecional (SUMO, OMNeT++ e Veins) com modelagem de fila FIFO
+$G/D/1$ da unidade de bordo (OBU) em três topologias urbanas reais de São Paulo
+(Av. 23 de Maio, Rua da Consolação e Av. Nove de Julho $\times$ Av. São
+Gabriel). Ao longo de 560 simulações (com zero falhas de decifração), os
+resultados demonstram que o modo FF1 com cifras leves eleva o tempo computacional
+por CAM em apenas $+19{,}9\%$ (FF1-SPECK) a $+20{,}3\%$ (FF1-LEA) frente ao
 \textit{baseline} ($855\,\mu\text{s}$), mantendo a latência fim a fim abaixo de
 $1{,}85\,\text{ms}$ (margem superior a $98\%$ frente ao limiar normativo de
 $100\,\text{ms}$), com ocupação de canal (CBR) invariante ($\leq 20{,}3\%$,
-abaixo do limiar de $30\%$ do DCC) e equivalência estatística na Taxa de Entrega
-de Pacotes (PDR) comprovada via teste TOST ($\pm 1{,}0\,\text{p.p.}$). Conclui-se
+abaixo do limiar de $30\%$ do DCC), ocupação máxima de CPU de $22{,}32\%$ e
+equivalência estatística na Taxa de Entrega de Pacotes (PDR) comprovada via
+teste TOST com ajuste de Holm--Bonferroni ($\pm 1{,}0\,\text{p.p.}$). Conclui-se
 que a parametrização do FF1 com cifras ultraleves viabiliza confidencialidade
 seletiva em redes V2X sem penalizar a largura de banda nem a confiabilidade do
 canal.
@@ -169,26 +175,28 @@ Format-Preserving Encryption (FPE, FF1 mode) parameterized with lightweight
 block ciphers (AES-128, LEA-128, and SPECK-128/128), achieving zero additional
 network payload overhead ($0\,\text{bits}$). The methodology combines
 microscopic traffic calibration (Krauss car-following model) using empirical
-CET-SP data via logarithmic bisection search and Bayesian optimization
-(Optuna/TPE), demand stratification across all six Highway Capacity Manual
-Levels of Service (LOS A--F), empirical cryptographic benchmarking on embedded
-ARM Cortex-A53 hardware, and bidirectional co-simulation (SUMO, OMNeT++, and
-Veins) incorporating an On-Board Unit (OBU) FIFO $G/D/1$ processing queue across
-three real urban topologies in S\~ao Paulo (Av. 23 de Maio, Rua da Consola\c{c}\~ao,
-and Av. Nove de Julho). Across 560 simulation runs, results show that
-lightweight FF1 increases per-CAM computational time by only $+19.9\%$
-(FF1-SPECK) to $+20.3\%$ (FF1-LEA) over the baseline ($855\,\mu\text{s}$),
-keeping end-to-end latency strictly below $1.85\,\text{ms}$ (more than $98\%$
-margin relative to the $100\,\text{ms}$ safety threshold), with invariant
-Channel Busy Ratio (CBR $\leq 20.3\%$, below the $30\%$ DCC threshold) and
-statistically equivalent Packet Delivery Ratio (PDR) verified via TOST
+CET-SP data (2016--2019) via logarithmic bisection search and Bayesian
+optimization (Optuna/TPE), evaluation of 14 demand regimes mapped to Highway
+Capacity Manual Levels of Service (LOS A--F), empirical cryptographic
+benchmarking on embedded ARM Cortex-A53 hardware, and bidirectional
+co-simulation (SUMO, OMNeT++, and Veins) incorporating an On-Board Unit (OBU)
+FIFO $G/D/1$ processing queue across three real urban topologies in S\~ao Paulo
+(Av. 23 de Maio, Rua da Consola\c{c}\~ao, and Av. Nove de Julho $\times$ Av.
+S\~ao Gabriel). Across 560 simulation runs (with zero decryption failures),
+results show that lightweight FF1 increases per-CAM computational time by only
+$+19.9\%$ (FF1-SPECK) to $+20.3\%$ (FF1-LEA) over the baseline
+($855\,\mu\text{s}$), keeping end-to-end latency strictly below $1.85\,\text{ms}$
+(more than $98\%$ margin relative to the $100\,\text{ms}$ safety threshold),
+with invariant Channel Busy Ratio (CBR $\leq 20.3\%$, below the $30\%$ DCC
+threshold), peak CPU utilization of $22.32\%$, and statistically equivalent
+Packet Delivery Ratio (PDR) verified via Holm--Bonferroni adjusted TOST
 ($\pm 1.0\,\text{p.p.}$). These findings confirm that coupling FF1 with
 lightweight block ciphers enables selective confidentiality in V2X networks
 without degrading spectrum utilization or communication reliability.
 %
 \\[2\baselineskip]
 %
-\textbf{Keywords} -- VANETs, V2X, Cybersecurity, Format-Preserving Encryption (FPE), Lightweight Cryptography.
+\noindent\textbf{Keywords} -- VANETs, V2X, Cybersecurity, Format-Preserving Encryption (FPE),\\ Lightweight Cryptography.
 \end{abstract}
 
 
